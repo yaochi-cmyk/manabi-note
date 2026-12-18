@@ -183,6 +183,92 @@ const M6 = { id: 'm6', s: 'ma', lv: '中1', name: '{方程式|ほうていしき
     [`まず「+ ${b}」を右へ{移項|いこう}します：${a}x = ${c} ${MI} ${b}`, `${a}x = ${a * x}`, `x = ${a * x} ÷ ${a} = ${x}`]);
 } };
 
+// 1次方程式（例「80(12 − x) + 100x = 1080」）の解。解がない・無数なら null
+function eqRoot(s) {
+  const js = p => p.replace(/−/g, '-').replace(/(\d)\s*(x|\()/g, '$1*$2').replace(/\)\s*(x|\d|\()/g, ')*$1');
+  const [L, Rt] = s.split('=').map(js), f = new Function('x', `return (${L}) - (${Rt});`);
+  const f0 = f(0), sl = f(1) - f0;
+  return sl === 0 ? null : -f0 / sl;
+}
+
+// 方程式の文章題：半分は「方程式をえらぶ」、半分は「答えをえらぶ」
+const M7 = { id: 'm7', s: 'ma', lv: '中1', name: '{方程式|ほうていしき}の{文章題|ぶんしょうだい}', gen() {
+  const type = R(0, 5), askEq = Math.random() < 0.5;
+  const build = (story, xIs, eq, eqWrong, x, unit, ansWrong, word, solve) => {
+    if (askEq) {
+      // たまたま同じ解になる式は、まちがいの選択肢に使わない
+      const wrong = eqWrong.filter(w => eqRoot(w) === null || Math.abs(eqRoot(w) - x) > 1e-9);
+      return { t: `${story}\n${xIs}として、{方程式|ほうていしき}をつくると？`, a: eq, c: opts(eq, wrong, k => `${eq.split('=')[0]}= ${eqRoot(eq) + k}`),
+        h: [word, `わかっている数を、ことばの式にあてはめよう`, `${eq}`] };
+    }
+    const ans = `${x}${unit}`;
+    return { t: story, a: ans,
+      c: opts(ans, ansWrong.filter(v => v > 0 && v !== x).map(v => `${v}${unit}`), k => `${x + (k % 2 ? k : -k) > 0 ? x + (k % 2 ? k : -k) : x + k + 1}${unit}`),
+      h: [`${xIs}とします。${word}`, `{方程式|ほうていしき}：${eq}`,
+        `${solve.replace(/→ (\d+) = x、x = \1$/, '→ x = $1').replace(/→ x = (\d+)、x = \1$/, '→ x = $1')}　答え ${ans}`] };
+  };
+
+  if (type === 0) {                                   // 代金（1種類＋1つ）
+    const a = R(6, 15) * 10, x = R(3, 9), b = R(1, 6) * 50, c = a * x + b;
+    const item = pick([['りんご', '個', 'かご'], ['ノート', '冊', 'ふでばこ'], ['ジュース', '本', 'おかし']]);
+    return build(`1つ${a}円の${item[0]}を何${item[1]}かと、${b}円の${item[2]}を1つ買ったら、代金は合わせて${c}円でした。${item[0]}は何${item[1]}買いましたか？`,
+      `${item[0]}を x ${item[1]}`, `${a}x + ${b} = ${c}`,
+      [`${a} + ${b}x = ${c}`, `${a}x ${MI} ${b} = ${c}`, `${a}x + ${b}x = ${c}`, `${a}x = ${c} + ${b}`],
+      x, item[1], [x + 1, x - 1, Math.floor(c / a), (c + b) % a === 0 ? (c + b) / a : x + 2],
+      `（${item[0]}の代金）＋（${item[2]}の代金）＝（合計）`,
+      `${a}x = ${c} ${MI} ${b} = ${a * x}、x = ${a * x} ÷ ${a} = ${x}`);
+  }
+  if (type === 1) {                                   // 過不足
+    let a, c, x, b, d;
+    do { a = R(2, 4); c = a + R(1, 2); x = R(5, 12); b = R(1, 9); d = (c - a) * x - b; } while (d < 1 || d > 15);
+    return build(`何人かの子どもに、えん筆を配ります。1人${a}本ずつ配ると${b}本あまり、1人${c}本ずつ配ると${d}本たりません。子どもは何人ですか？`,
+      '子どもの人数を x 人', `${a}x + ${b} = ${c}x ${MI} ${d}`,
+      [`${a}x ${MI} ${b} = ${c}x + ${d}`, `${a}x + ${b} = ${c}x + ${d}`, `${c}x + ${b} = ${a}x ${MI} ${d}`],
+      x, '人', [x + 1, x - 1, b + d, x + 2],
+      'えん筆の本数は、どちらの配り方でも同じ。あまる → たす、たりない → ひく',
+      `${b} + ${d} = ${c}x ${MI} ${a}x → ${b + d} = ${c - a === 1 ? '' : c - a}x、x = ${x}`);
+  }
+  if (type === 2) {                                   // 年れい
+    let S, k, x, F;
+    do { S = R(8, 14); k = pick([2, 3]); x = R(2, 15); F = k * (S + x) - x; } while (F < 32 || F > 50);
+    return build(`いま、父は${F}歳、子どもは${S}歳です。父の年れいが子どもの年れいの${k}倍になるのは何年後ですか？`,
+      'x 年後', `${F} + x = ${k}(${S} + x)`,
+      [`${F} + x = ${k * S} + x`, `${F} = ${k}(${S} + x)`, `${F} ${MI} x = ${k}(${S} ${MI} x)`, `${k}(${F} + x) = ${S} + x`],
+      x, '年後', [x + 1, x - 1, F - S, x + 3],
+      'x 年後は、父も子どもも x 歳ずつ年をとる',
+      `${F} + x = ${k * S} + ${k}x → ${F} ${MI} ${k * S} = ${k}x ${MI} x → ${F - k * S} = ${k - 1 === 1 ? '' : k - 1}x、x = ${x}`);
+  }
+  if (type === 3) {                                   // 速さ（追いつく）
+    let a, b, m, x;
+    do { a = R(5, 8) * 10; b = a + R(1, 6) * 10; m = R(3, 12); x = a * m / (b - a); } while (!Number.isInteger(x) || x < 3 || x > 20);
+    return build(`弟が家を出てから${m}分後に、兄が同じ道を追いかけました。弟は分速${a}m、兄は分速${b}mで進みます。兄は家を出てから何分後に弟に追いつきますか？`,
+      '兄が出てから x 分後に追いつく', `${b}x = ${a}(x + ${m})`,
+      [`${b}x = ${a}x + ${m}`, `${a}x = ${b}(x + ${m})`, `${b}(x + ${m}) = ${a}x`],
+      x, '分後', [x + m, x + 1, x - 1, m],
+      '追いついたとき、兄と弟が進んだ道のりは同じ。弟は（x + ' + m + '）分歩いている',
+      `${b}x = ${a}x + ${a * m} → ${b - a}x = ${a * m}、x = ${x}`);
+  }
+  if (type === 4) {                                   // ある数
+    let a, b, p, x, q;
+    do { a = R(3, 7); b = R(1, a - 1); p = R(1, 9); x = R(2, 12); q = (a - b) * x + p; } while (q > 40);
+    const bx = b === 1 ? 'x' : `${b}x`;
+    return build(`ある数を${a}倍して${p}をたすと、${b === 1 ? 'ある数' : `ある数の${b}倍`}に${q}をたした数と同じになります。ある数はいくつですか？`,
+      'ある数を x', `${a}x + ${p} = ${bx} + ${q}`,
+      [`${a}x + ${p} + ${q} = ${bx}`, `${a}(x + ${p}) = ${bx} + ${q}`, `${a} + ${p}x = ${b} + ${q}x`, `${a}x ${MI} ${p} = ${bx} ${MI} ${q}`],
+      x, '', [x + 1, x - 1, q - p, x + 2],
+      '「ある数」を x にして、文の順に式にしよう',
+      `${a}x ${MI} ${bx} = ${q} ${MI} ${p} → ${a - b === 1 ? '' : a - b}x = ${q - p}、x = ${x}`);
+  }
+  let n, p1, p2, x, T;                                // 2種類の代金
+  n = R(8, 12); p1 = R(5, 9) * 10; p2 = p1 + R(2, 6) * 10; x = R(2, n - 2); T = p1 * (n - x) + p2 * x;
+  return build(`1本${p1}円のえん筆と1本${p2}円のボールペンを、合わせて${n}本買ったら、代金は${T}円でした。ボールペンは何本買いましたか？`,
+    'ボールペンを x 本', `${p1}(${n} ${MI} x) + ${p2}x = ${T}`,
+    [`${p1}x + ${p2}x = ${T}`, `${p1} + ${p2}x = ${T}`, `${p1}(${n} + x) + ${p2}x = ${T}`],
+    x, '本', [n - x, x + 1, x - 1, x + 2],
+    `ボールペンが x 本なら、えん筆は（${n} ${MI} x）本`,
+    `${p1 * n} ${MI} ${p1}x + ${p2}x = ${T} → ${p2 - p1}x = ${T - p1 * n}、x = ${x}`);
+} };
+
 /* ───────── 英語 ───────── */
 
 const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -282,4 +368,4 @@ const E5 = { id: 'e5', s: 'en', lv: '中1', name: '{一般|いっぱん}{動詞|
       `{主語|しゅご}は「${S}」→「${ans}」。${S} ${ans} ${base} ${obj}.`] };
 } };
 
-const UNITS = [M1, M2, M3, M4, M5, M6, E1, E2, E3, E4, E5];
+const UNITS = [M1, M2, M3, M4, M5, M6, M7, E1, E2, E3, E4, E5];

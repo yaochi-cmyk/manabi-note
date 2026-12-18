@@ -178,6 +178,8 @@ function renderQ() {
   $('unit').innerHTML = html(nameOf(q.u)) + (check ? '　<span class="small">力だめし</span>' : '');
   $('rev').innerHTML = q.rev ? '<span class="chip rv">前にまちがえた問題</span>' : '';
   $('qText').innerHTML = html(q.t);
+  $('qText').classList.toggle('long', plain(q.t).length > 40);
+  $('choices').classList.toggle('long', [q.a, ...q.c].some(c => plain(c).length > 12));
   $('fb').textContent = '';
   ['h1', 'h2', 'h3'].forEach((id, k) => {
     const h = $(id); h.classList.remove('on');
