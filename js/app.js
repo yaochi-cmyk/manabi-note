@@ -17,7 +17,7 @@ function html(t) {
 }
 
 /* ───── 記録 ───── */
-const defaults = () => ({ placed: false, cleared: {}, ust: {}, review: [], days: {}, streak: { last: null, count: 0 }, best: 0, test: null, furi: true });
+const defaults = () => ({ placed: false, cleared: {}, ust: {}, review: [], days: {}, streak: { last: null, count: 0 }, best: 0, test: null, furi: true, pick: 'both' });
 const MILESTONES = [3, 7, 14, 30, 60, 100, 200, 365];
 const nextMilestone = c => MILESTONES.find(m => m > c);
 let S;
@@ -53,16 +53,21 @@ function unitFor(s) {
   }
   return firstUncleared(s) || pick(list);
 }
-function makeQ(u) { const q = u.gen(); q.s = u.s; q.u = u.id; q.id = u.id + '|' + q.t + '|' + q.a; return q; }
+function makeQ(u) {
+  const q = u.gen(); q.s = u.s; q.u = u.id; q.id = u.id + '|' + q.t + '|' + q.a;
+  if (q.fig) { let h = 0; for (const ch of q.fig) h = (h * 31 + ch.charCodeAt(0)) | 0; q.id += '|' + h; }   // 図がちがえば別の問題
+  return q;
+}
 const SUBS = { daily: ['ma', 'en'], kanji: ['kj'] };
+const dailySubs = () => S.pick === 'ma' || S.pick === 'en' ? [S.pick] : SUBS.daily;   // 毎日の5問で出す教科
 const dueReviews = (subs = SUBS.daily) => S.review.filter(r => r.due <= today() && subs.includes(r.q.s));
 const streakNow = () => (S.streak.last === today() || S.streak.last === addDays(today(), -1)) ? S.streak.count : 0;
 
 function buildSession(n, subs = SUBS.daily) {
-  const t = subs === SUBS.daily ? testInfo() : null;
-  let pool = dueReviews(subs), maxRev = Math.min(subs === SUBS.daily ? 3 : 4, n - 2);
+  const daily = !subs.includes('kj'), t = daily ? testInfo() : null;
+  let pool = dueReviews(subs), maxRev = Math.min(daily ? 3 : 4, n - 2);
   if (t && t.left <= 2) {                                  // テスト2日前からは、まちがえた問題の総まとめ
-    const inRange = r => (t[r.q.s] || []).includes(r.q.u);
+    const inRange = r => subs.includes(r.q.s) && (t[r.q.s] || []).includes(r.q.u);
     const p = S.review.filter(inRange);
     if (p.length) pool = p;
     maxRev = n;
@@ -82,7 +87,7 @@ function record(ok) {
   const td = today();
   const d = S.days[td] || (S.days[td] = { n: 0, r: 0 });
   d.n++; if (ok) d.r++;
-  if (Q && Q.kind === 'kanji') d.kj = (d.kj || 0) + 1;
+  if (Q && (Q.kind === 'kanji' || Q.sub === 'kj')) d.kj = (d.kj || 0) + 1;
   if (S.streak.last !== td) {
     S.streak.count = S.streak.last === addDays(td, -1) ? S.streak.count + 1 : 1;
     S.streak.last = td;
@@ -107,7 +112,7 @@ function onWrong(q) {
   S.ust[q.u] = 0;
   const r = S.review.find(x => x.q.id === q.id), tm = addDays(today(), 1);
   if (r) { r.box = 0; r.due = tm; }
-  else S.review.push({ q: { id: q.id, s: q.s, u: q.u, t: q.t, a: q.a, c: q.c, h: q.h }, box: 0, due: tm });
+  else S.review.push({ q: { id: q.id, s: q.s, u: q.u, t: q.t, a: q.a, c: q.c, h: q.h, ...(q.fig ? { fig: q.fig } : {}) }, box: 0, due: tm });
   record(false);
 }
 
@@ -128,7 +133,8 @@ function renderHome() {
     : `<div class="small">テストの日を入れると、毎日の問題をテストに合わせます</div><div>📅</div>`;
   $('bigBtn').innerHTML = dd.n - (dd.kj || 0) >= 5
     ? '今日の5問はクリア！✨<small>もう5問やる</small>'
-    : '今日の5問をはじめる<small>3分くらい・数学と英語がまざって出ます</small>';
+    : `今日の5問をはじめる<small>3分くらい・${{ ma: '数学だけが', en: '英語だけが' }[S.pick] || '数学と英語がまざって'}出ます</small>`;
+  document.querySelectorAll('#pick button').forEach(b => b.classList.toggle('on', b.dataset.p === (S.pick || 'both')));
   const sc = streakNow(), nm = nextMilestone(sc), doneToday = S.streak.last === td;
   $('stStreak').textContent = sc;
   $('stBest').textContent = Math.max(S.best || 0, sc);
@@ -151,7 +157,7 @@ function renderHome() {
       const dot = st === 'done' ? '✓' : st === 'now' ? '▶' : k + 1;
       const tag = `<span class="tag ${u.lv === '小学校' ? 'el' : s}">${u.lv}</span>`;
       const tt = inTest && inTest.includes(u.id) ? '<span class="tag tr">テスト</span>' : '';
-      return `<div class="step ${st}"><span class="dot">${dot}</span><span>${html(u.name)}</span>${tt}${tag}</div>`;
+      return `<div class="step ${st}" onclick="startUnit('${u.id}')"><span class="dot">${dot}</span><span>${html(u.name)}</span>${tt}${tag}<span class="go">›</span></div>`;
     }).join('');
   }
 }
@@ -159,9 +165,17 @@ function renderHome() {
 /* ───── 問題 ───── */
 let Q = null;
 let lastKind = 'daily';
-function startDaily() { lastKind = 'daily'; Q = { mode: 'daily', kind: 'daily', list: buildSession(5), i: 0, right: 0, wrongs: 0, cleared: [] }; show('quiz'); renderQ(); }
+function startDaily() { lastKind = 'daily'; Q = { mode: 'daily', kind: 'daily', list: buildSession(5, dailySubs()), i: 0, right: 0, wrongs: 0, cleared: [] }; show('quiz'); renderQ(); }
+function setPick(p) { S.pick = p; save(); renderHome(); }
 function startKanji() { lastKind = 'kanji'; Q = { mode: 'daily', kind: 'kanji', list: buildSession(10, SUBS.kanji), i: 0, right: 0, wrongs: 0, cleared: [] }; show('quiz'); renderQ(); }
-function startMore() { lastKind === 'kanji' ? startKanji() : startDaily(); }
+// すすみぐあいでタップした単元だけを5問（その単元の復習があれば2問まで入れる）
+function startUnit(id) {
+  const u = unitById(id), rev = shuffle(S.review.filter(r => r.due <= today() && r.q.u === id)).slice(0, 2).map(r => ({ ...r.q, rev: true }));
+  const ids = new Set(rev.map(q => q.id)), list = [...rev];
+  for (let g = 0; list.length < 5 && g < 200; g++) { const q = makeQ(u); if (!ids.has(q.id)) { ids.add(q.id); list.push(q); } }
+  lastKind = 'unit:' + id; Q = { mode: 'daily', kind: 'unit', sub: u.s, unit: id, list: shuffle(list), i: 0, right: 0, wrongs: 0, cleared: [] }; show('quiz'); renderQ();
+}
+function startMore() { lastKind.startsWith('unit:') ? startUnit(lastKind.slice(5)) : lastKind === 'kanji' ? startKanji() : startDaily(); }
 function startCheck() {
   if (S.placed && !confirm('力だめしをやり直すと、今のすすみぐあいは最初からになります。いいですか？')) return;
   S.cleared = {}; S.ust = {};
@@ -177,6 +191,8 @@ function renderQ() {
   chip.className = 'chip ' + q.s;
   $('unit').innerHTML = html(nameOf(q.u)) + (check ? '　<span class="small">力だめし</span>' : '');
   $('rev').innerHTML = q.rev ? '<span class="chip rv">前にまちがえた問題</span>' : '';
+  $('fig').innerHTML = q.fig || '';                       // 図は zukei.js が作ったSVG
+  $('fig').classList.toggle('hide', !q.fig);
   $('qText').innerHTML = html(q.t);
   $('qText').classList.toggle('long', plain(q.t).length > 40);
   $('choices').classList.toggle('long', [q.a, ...q.c].some(c => plain(c).length > 12));
@@ -272,7 +288,8 @@ function finishDaily() {
   if (Q.milestone) ms.innerHTML = `<div class="ms-big">🎉 ${Q.milestone}日連続 達成！</div><div class="ms-sub">${
     Q.milestone >= 30 ? '本当にすごい！ この力は本物だよ' : Q.milestone >= 7 ? '毎日つづけられて、えらい！' : 'いい調子！ このままつづけよう'}</div>`;
   const lines = [`🔥 連続 <b>${streakNow()}</b> 日${Q.newBest && !Q.milestone ? '（最高記録！）' : ''}`,`📝 今日は <b>${(S.days[today()] || { n: 0 }).n}</b> 問ときました`];
-  if (Q.wrongs) lines.push(`🔁 1回でできなかった <b>${Q.wrongs}</b> 問は、明日${Q.kind === 'kanji' ? 'の漢検10問で' : ''}もう一度出ます`);
+  if (Q.wrongs) lines.push(`🔁 1回でできなかった <b>${Q.wrongs}</b> 問は、明日${Q.kind === 'kanji' || Q.sub === 'kj' ? 'の漢検10問で' : ''}もう一度出ます`);
+  if (Q.kind === 'unit' && !Q.cleared.length && !S.cleared[Q.unit]) lines.push(`📘「${html(nameOf(Q.unit))}」はあと ${Math.max(1, (unitById(Q.unit).need || 5) - (S.ust[Q.unit] || 0))} 問続けて正解でクリア`);
   Q.cleared.forEach(id => {
     lines.push(`🎉「${html(nameOf(id))}」クリア！`);
     const s = unitById(id).s, nx = firstUncleared(s);
