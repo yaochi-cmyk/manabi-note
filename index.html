@@ -49,7 +49,9 @@
   .day.d{background:#86efac;color:#14532d;font-weight:bold}
   .day.td{outline:2px solid var(--main)}
   .road{display:flex;flex-direction:column;gap:8px}
-  .step{display:flex;align-items:center;gap:8px;font-size:15px}
+  .step{display:flex;align-items:center;gap:8px;font-size:15px;cursor:pointer;border-radius:10px;padding:3px 2px;margin:-3px -2px}
+  .step:active{background:#f3f4f6}
+  .step .go{color:#9ca3af;font-size:20px;line-height:1;flex:none}
   .dot{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;color:#fff;flex:none}
   .done .dot{background:var(--ok)}.now .dot{background:var(--main)}.todo .dot{background:#d1d5db}
   .now{font-weight:bold}.todo{color:var(--sub)}
@@ -64,12 +66,16 @@
   .q{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:12px}
   .q .meta{font-size:13px;color:var(--sub);margin-bottom:10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
   .q .text{font-size:23px;line-height:1.6;word-break:break-word;white-space:pre-line}
+  .fig svg{display:block;width:100%;max-width:300px;height:auto;margin:0 auto 10px}
   .q .text.long{font-size:18px;line-height:1.75}
   .choices.long{grid-template-columns:1fr}
   .choices.long .choice{font-size:18px;min-height:52px;padding:12px 8px}
   .chip{font-size:11px;color:#fff;border-radius:6px;padding:2px 7px}
   .chip.ma{background:var(--ma)}.chip.en{background:var(--en)}.chip.rv{background:#8b5cf6}.chip.kj{background:var(--kj)}
   .tag.kj{background:var(--kj)}
+  .pick{display:flex;gap:6px;margin:4px 0 0}
+  .pick button{flex:1;border:2px solid #e5e7eb;background:#fff;color:#374151;border-radius:12px;padding:9px 0;font-size:15px;font-weight:bold;cursor:pointer;font-family:inherit}
+  .pick button.on{border-color:var(--main);background:#fffbeb;color:#b45309}
   .kjbtn{display:block;width:100%;border:2px solid var(--kj);background:#ecfdf5;color:#065f46;border-radius:16px;padding:14px 12px;font-size:18px;font-weight:bold;cursor:pointer;margin:0 0 12px;font-family:inherit;text-align:left}
   .kjbtn small{display:block;font-size:12px;font-weight:normal;color:#047857;margin-top:3px}
   .choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -120,6 +126,7 @@
 
     <div id="main" class="hide">
       <div class="card test" id="testCard" onclick="openTest()"></div>
+      <div class="pick" id="pick"><button data-p="both" onclick="setPick('both')">数学と英語</button><button data-p="ma" onclick="setPick('ma')">数学だけ</button><button data-p="en" onclick="setPick('en')">英語だけ</button></div>
       <button class="big" id="bigBtn" onclick="startDaily()"></button>
       <button class="kjbtn" id="kjBtn" onclick="startKanji()"></button>
       <div class="card streak" id="streakCard">
@@ -135,7 +142,7 @@
       </div>
       <div class="sec">この1週間</div>
       <div class="week" id="week"></div>
-      <div class="sec">数学のすすみぐあい</div>
+      <div class="sec">数学のすすみぐあい <span class="small">（単元をタップすると、その単元だけ5問）</span></div>
       <div class="card road" id="road-ma"></div>
       <div class="sec">英語のすすみぐあい</div>
       <div class="card road" id="road-en"></div>
@@ -154,6 +161,7 @@
     <div class="prog"><i id="bar"></i></div>
     <div class="q">
       <div class="meta"><span class="chip" id="chip"></span><span id="unit"></span><span id="rev"></span></div>
+      <div class="fig hide" id="fig"></div>
       <div class="text" id="qText"></div>
     </div>
     <div class="choices" id="choices"></div>
@@ -198,6 +206,8 @@
   </section>
 </div>
 <script src="js/content.js"></script>
+<script src="js/zukei_img.js"></script>
+<script src="js/zukei.js"></script>
 <script src="js/kanken4.js"></script>
 <script src="js/kanken.js"></script>
 <script src="js/app.js"></script>
