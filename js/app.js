@@ -1,0 +1,295 @@
+// まなびノート 中1 ― アプリ本体（記録はこの端末のブラウザの中だけに保存）
+const KEY = 'manabi-chu1-v1';
+const pad = x => String(x).padStart(2, '0');
+const ds = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const today = () => ds(new Date());
+const addDays = (s, k) => { const d = new Date(s + 'T00:00:00'); d.setDate(d.getDate() + k); return ds(d); };
+const diff = (a, b) => Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 864e5);
+const WD = '日月火水木金土';
+const md = s => { const d = new Date(s + 'T00:00:00'); return `${d.getMonth() + 1}/${d.getDate()}（${WD[d.getDay()]}）`; };
+const $ = id => document.getElementById(id);
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+function html(t) {
+  return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/⟦([^/⟧]+)\/([^⟧]+)⟧/g, '<span class="fr"><span>$1</span><span>$2</span></span>')
+    .replace(/\{([^|}]+)\|([^}]+)\}/g, '<ruby>$1<rt>$2</rt></ruby>');
+}
+
+/* ───── 記録 ───── */
+const defaults = () => ({ placed: false, cleared: {}, ust: {}, review: [], days: {}, streak: { last: null, count: 0 }, test: null, furi: true });
+let S;
+try { S = Object.assign(defaults(), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { S = defaults(); }
+function save() {
+  const keep = addDays(today(), -60);
+  for (const d in S.days) if (d < keep) delete S.days[d];
+  if (S.review.length > 300) S.review = S.review.slice(-300);
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+}
+
+const unitById = id => UNITS.find(u => u.id === id);
+const unitsOf = s => UNITS.filter(u => u.s === s);
+const nameOf = id => unitById(id).name;
+const plain = t => t.replace(/\{([^|}]+)\|[^}]+\}/g, '$1');
+
+function testInfo() {
+  if (!S.test) return null;
+  const left = diff(today(), S.test.date);
+  return left < 0 ? null : { ...S.test, left };
+}
+const firstUncleared = s => unitsOf(s).find(u => !S.cleared[u.id]) || null;
+function unitFor(s) {
+  const t = testInfo(), list = unitsOf(s);
+  if (t && t[s] && t[s].length) {
+    const r = list.filter(u => t[s].includes(u.id));
+    if (t.left <= 6) return pick(r);                       // 直前は範囲をまんべんなく
+    return r.find(u => !S.cleared[u.id]) || pick(r);
+  }
+  return firstUncleared(s) || pick(list);
+}
+function makeQ(u) { const q = u.gen(); q.s = u.s; q.u = u.id; q.id = u.id + '|' + q.t + '|' + q.a; return q; }
+const dueReviews = () => S.review.filter(r => r.due <= today());
+const streakNow = () => (S.streak.last === today() || S.streak.last === addDays(today(), -1)) ? S.streak.count : 0;
+
+function buildSession(n) {
+  const t = testInfo();
+  let pool = dueReviews(), maxRev = Math.min(3, n - 2);
+  if (t && t.left <= 2) {                                  // テスト2日前からは、まちがえた問題の総まとめ
+    const inRange = r => (t[r.q.s] || []).includes(r.q.u);
+    const p = S.review.filter(inRange);
+    if (p.length) pool = p;
+    maxRev = n;
+  }
+  const qs = shuffle(pool).slice(0, maxRev).map(r => ({ ...r.q, rev: true }));
+  const ids = new Set(qs.map(q => q.id));
+  const order = Math.random() < 0.5 ? ['ma', 'en'] : ['en', 'ma'];
+  for (let k = 0, guard = 0; qs.length < n && guard < 200; guard++) {
+    const q = makeQ(unitFor(order[k % 2]));
+    if (ids.has(q.id)) continue;
+    ids.add(q.id); qs.push(q); k++;
+  }
+  return shuffle(qs);
+}
+
+function record(ok) {
+  const td = today();
+  const d = S.days[td] || (S.days[td] = { n: 0, r: 0 });
+  d.n++; if (ok) d.r++;
+  if (S.streak.last !== td) {
+    S.streak.count = S.streak.last === addDays(td, -1) ? S.streak.count + 1 : 1;
+    S.streak.last = td;
+  }
+  save();
+}
+function onRight(q) {
+  if (q.rev) {
+    const r = S.review.find(x => x.q.id === q.id);
+    if (r) {
+      if (r.box >= 2) S.review = S.review.filter(x => x !== r);          // 3回続けてできたら卒業
+      else { r.box++; r.due = addDays(today(), r.box === 1 ? 3 : 7); }   // 3日後 → 7日後
+    }
+  }
+  S.ust[q.u] = (S.ust[q.u] || 0) + 1;
+  if (!S.cleared[q.u] && S.ust[q.u] >= 5) { S.cleared[q.u] = true; Q.cleared.push(q.u); }
+  record(true);
+}
+function onWrong(q) {
+  S.ust[q.u] = 0;
+  const r = S.review.find(x => x.q.id === q.id), tm = addDays(today(), 1);
+  if (r) { r.box = 0; r.due = tm; }
+  else S.review.push({ q: { id: q.id, s: q.s, u: q.u, t: q.t, a: q.a, c: q.c, h: q.h }, box: 0, due: tm });
+  record(false);
+}
+
+/* ───── 画面 ───── */
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
+  window.scrollTo(0, 0);
+  if (id === 'home') renderHome();
+}
+function setFuri(v) { S.furi = v; document.body.classList.toggle('nofuri', !v); save(); }
+
+function renderHome() {
+  const td = today(), t = testInfo(), dd = S.days[td] || { n: 0 };
+  $('welcome').classList.toggle('hide', S.placed);
+  $('main').classList.toggle('hide', !S.placed);
+  $('testCard').innerHTML = t
+    ? `<div>${html('テストまで')}<br><span class="small">${md(t.date)}</span></div><div>${t.left ? `あと <b class="big-num">${t.left}</b> 日` : '<b class="big-num">今日！</b>'}</div>`
+    : `<div class="small">テストの日を入れると、毎日の問題をテストに合わせます</div><div>📅</div>`;
+  $('bigBtn').innerHTML = dd.n >= 5
+    ? '今日の5問はクリア！✨<small>もう5問やる</small>'
+    : '今日の5問をはじめる<small>3分くらい・数学と英語がまざって出ます</small>';
+  $('stStreak').textContent = streakNow();
+  $('stRev').textContent = dueReviews().length;
+  $('stToday').textContent = dd.n;
+  $('week').innerHTML = Array.from({ length: 7 }, (_, k) => {
+    const d = addDays(td, k - 6), on = (S.days[d] || {}).n > 0;
+    return `<div class="day${on ? ' d' : ''}${d === td ? ' td' : ''}">${WD[new Date(d + 'T00:00:00').getDay()]}</div>`;
+  }).join('');
+  for (const s of ['ma', 'en']) {
+    const cur = firstUncleared(s), inTest = t && (t[s] || []);
+    $('road-' + s).innerHTML = unitsOf(s).map((u, k) => {
+      const st = S.cleared[u.id] ? 'done' : (cur && cur.id === u.id ? 'now' : 'todo');
+      const dot = st === 'done' ? '✓' : st === 'now' ? '▶' : k + 1;
+      const tag = `<span class="tag ${u.lv === '小学校' ? 'el' : s}">${u.lv}</span>`;
+      const tt = inTest && inTest.includes(u.id) ? '<span class="tag tr">テスト</span>' : '';
+      return `<div class="step ${st}"><span class="dot">${dot}</span><span>${html(u.name)}</span>${tt}${tag}</div>`;
+    }).join('');
+  }
+}
+
+/* ───── 問題 ───── */
+let Q = null;
+function startDaily() { Q = { mode: 'daily', list: buildSession(5), i: 0, right: 0, wrongs: 0, cleared: [] }; show('quiz'); renderQ(); }
+function startCheck() {
+  if (S.placed && !confirm('力だめしをやり直すと、今のすすみぐあいは最初からになります。いいですか？')) return;
+  S.cleared = {}; S.ust = {};
+  Q = { mode: 'check', subs: ['ma', 'en'], si: 0, ui: 0, k: 0, miss: false, res: {}, list: [makeQ(unitsOf('ma')[0])], i: 0, cleared: [] };
+  show('quiz'); renderQ();
+}
+
+function renderQ() {
+  const q = Q.list[Q.i], check = Q.mode === 'check';
+  $('bar').style.width = (check ? Math.min(Q.i / 22, 1) : Q.i / Q.list.length) * 100 + '%';
+  const chip = $('chip');
+  chip.textContent = q.s === 'ma' ? '数学' : '英語';
+  chip.className = 'chip ' + q.s;
+  $('unit').innerHTML = html(nameOf(q.u)) + (check ? '　<span class="small">力だめし</span>' : '');
+  $('rev').innerHTML = q.rev ? '<span class="chip rv">前にまちがえた問題</span>' : '';
+  $('qText').innerHTML = html(q.t);
+  $('fb').textContent = '';
+  ['h1', 'h2', 'h3'].forEach((id, k) => {
+    const h = $(id); h.classList.remove('on');
+    h.innerHTML = `<b>${['ヒント', 'とき方', '答え'][k]}</b>${html(q.h[k])}`;
+  });
+  const ch = $('choices'); ch.innerHTML = '';
+  shuffle([q.a, ...q.c]).forEach(c => {
+    const b = document.createElement('button');
+    b.className = 'choice'; b.innerHTML = html(c); b.dataset.k = c;
+    b.onclick = () => answer(b, c);
+    ch.appendChild(b);
+  });
+  Q.first = true; Q.hint = 0;
+  $('hintBtn').classList.add('hide'); $('nextBtn').classList.add('hide');
+  $('idkBtn').classList.remove('hide');
+}
+
+const PRAISE = ['⭕ 正解！', '⭕ いいね！', '⭕ その調子！', '⭕ さすが！'];
+function answer(btn, key) {
+  const q = Q.list[Q.i], fb = $('fb'), all = [...document.querySelectorAll('.choice')];
+  $('idkBtn').classList.add('hide');
+  if (Q.mode === 'check') {
+    const ok = key === q.a;
+    all.forEach(b => { b.disabled = true; if (b.dataset.k === q.a) b.classList.add('ok'); });
+    if (btn && !ok) btn.classList.add('ng');
+    if (!ok) Q.miss = true;
+    fb.textContent = ok ? '⭕ 正解！' : '大丈夫、ここから練習していこう';
+    fb.style.color = ok ? 'var(--ok)' : 'var(--sub)';
+    showNext('次へ');
+    return;
+  }
+  if (key === q.a) {
+    btn.classList.add('ok'); all.forEach(b => (b.disabled = true));
+    if (Q.first) { Q.right++; onRight(q); }
+    fb.textContent = Q.first ? PRAISE[Q.i % PRAISE.length] : '⭕ できた！ヒントを使えたのもえらい';
+    fb.style.color = 'var(--ok)';
+    $('hintBtn').classList.add('hide');
+    showNext(Q.i + 1 < Q.list.length ? '次へ' : '結果を見る');
+    return;
+  }
+  if (btn) { btn.classList.add('ng'); btn.disabled = true; }
+  if (Q.first) { Q.first = false; Q.wrongs++; onWrong(q); }
+  fb.textContent = btn ? '❌ おしい！ヒントを見て、もう一回えらんでみよう' : 'ヒントを見ながら考えよう';
+  fb.style.color = btn ? 'var(--ng)' : 'var(--sub)';
+  if (Q.hint < 3) $('hintBtn').classList.remove('hide');
+  if (!btn && Q.hint === 0) moreHint();
+}
+function showNext(label) { const nb = $('nextBtn'); nb.textContent = label; nb.classList.remove('hide'); }
+function moreHint() {
+  Q.hint++; $('h' + Q.hint).classList.add('on');
+  const hb = $('hintBtn');
+  if (Q.hint === 1) hb.textContent = 'とき方を見る';
+  else if (Q.hint === 2) hb.textContent = '答えを見る';
+  else hb.classList.add('hide');
+}
+function nextQ() {
+  if (Q.mode === 'check') return checkNext();
+  if (++Q.i < Q.list.length) return renderQ();
+  finishDaily();
+}
+function checkNext() {
+  const s = Q.subs[Q.si], units = unitsOf(s), u = units[Q.ui];
+  if (Q.miss) { Q.res[s] = u.id; Q.si++; Q.ui = 0; Q.k = 0; Q.miss = false; }
+  else if (++Q.k >= 2) {
+    S.cleared[u.id] = true; Q.ui++; Q.k = 0;
+    if (Q.ui >= units.length) { Q.res[s] = null; Q.si++; Q.ui = 0; }
+  }
+  if (Q.si >= Q.subs.length) { S.placed = true; save(); return finishCheck(); }
+  Q.list.push(makeQ(unitsOf(Q.subs[Q.si])[Q.ui])); Q.i++; renderQ();
+}
+
+function finishCheck() {
+  const line = s => Q.res[s] ? `「${html(nameOf(Q.res[s]))}」から始めます` : 'ぜんぶできました！ 復習から始めます';
+  $('praise').textContent = 'おつかれさま！';
+  $('score').textContent = '';
+  $('doneNote').innerHTML = `<div class="lines">📐 数学は ${line('ma')}<br>🔤 英語は ${line('en')}<br>
+    <span class="small">これから毎日「今日の5問」で、少しずつ進めていこう。</span></div>`;
+  $('moreBtn').classList.add('hide');
+  show('done');
+}
+function finishDaily() {
+  $('bar').style.width = '100%';
+  const r = Q.right, tot = Q.list.length;
+  $('praise').textContent = r >= 4 ? 'すごい！🎉' : r >= 2 ? 'よくがんばった！' : 'おつかれさま！';
+  $('score').textContent = `${r} / ${tot}`;
+  const lines = [`✅ 連続 <b>${streakNow()}</b> 日`, `📝 今日は <b>${(S.days[today()] || { n: 0 }).n}</b> 問ときました`];
+  if (Q.wrongs) lines.push(`🔁 1回でできなかった <b>${Q.wrongs}</b> 問は、明日もう一度出ます`);
+  Q.cleared.forEach(id => {
+    lines.push(`🎉「${html(nameOf(id))}」クリア！`);
+    const s = unitById(id).s, nx = firstUncleared(s);
+    if (nx) lines.push(`➡ 次は「${html(nx.name)}」`);
+  });
+  $('doneNote').innerHTML = `<div class="lines">${lines.join('<br>')}</div>`;
+  $('moreBtn').classList.remove('hide');
+  show('done');
+}
+
+/* ───── テスト前モード ───── */
+function openTest() {
+  const t = S.test;
+  $('tDate').min = today();
+  $('tDate').value = t ? t.date : addDays(today(), 14);
+  for (const s of ['ma', 'en']) {
+    $('tUnits-' + s).innerHTML = unitsOf(s).map(u =>
+      `<label class="chk"><input type="checkbox" value="${u.id}" ${t && (t[s] || []).includes(u.id) ? 'checked' : ''}> ${html(u.name)} <span class="small">${u.lv}</span></label>`).join('');
+  }
+  $('tDel').classList.toggle('hide', !t);
+  drawPlan(); show('testmode');
+}
+function drawPlan() {
+  const d = $('tDate').value, td = today();
+  if (!d || d < td) { $('tPlan').innerHTML = '<tr><td>テストの日を入れてください</td></tr>'; return; }
+  const L = diff(td, d), rows = [];
+  if (L > 6) rows.push([`${md(td)}〜${md(addDays(d, -7))}`, '{範囲|はんい}の中で、まだクリアしていない{単元|たんげん}を進める']);
+  if (L > 2) rows.push([`${md(L > 6 ? addDays(d, -6) : td)}〜${md(addDays(d, -3))}`, '{範囲|はんい}の問題をまんべんなく']);
+  if (L > 0) rows.push([`${md(L > 2 ? addDays(d, -2) : td)}〜${md(addDays(d, -1))}`, 'まちがえた問題の総まとめ']);
+  rows.push([md(d), 'テスト本番！']);
+  $('tPlan').innerHTML = rows.map(r => `<tr><td class="nw">${r[0]}</td><td>${html(r[1])}</td></tr>`).join('');
+}
+function saveTest() {
+  const d = $('tDate').value;
+  if (!d || d < today()) { alert('テストの日を入れてください'); return; }
+  const sel = s => [...document.querySelectorAll(`#tUnits-${s} input:checked`)].map(i => i.value);
+  const ma = sel('ma'), en = sel('en');
+  if (!ma.length && !en.length) { alert('範囲を1つ以上えらんでください'); return; }
+  S.test = { date: d, ma, en }; save(); show('home');
+}
+function delTest() { if (confirm('テストの設定を消しますか？')) { S.test = null; save(); show('home'); } }
+function skipCheck() { S.placed = true; save(); renderHome(); }
+function resetAll() {
+  if (!confirm('記録をすべて消して、最初からにします。元にはもどせません。いいですか？')) return;
+  localStorage.removeItem(KEY); S = defaults(); setFuri(true); show('home');
+}
+
+setFuri(S.furi);
+renderHome();
