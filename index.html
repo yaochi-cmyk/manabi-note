@@ -29,7 +29,17 @@
   .big{display:block;width:100%;border:0;border-radius:18px;background:var(--main);color:#fff;font-size:22px;font-weight:bold;padding:22px 0;cursor:pointer;box-shadow:0 4px 0 #d97706;margin:6px 0 14px;font-family:inherit}
   .big:active{transform:translateY(3px);box-shadow:0 1px 0 #d97706}
   .big small{display:block;font-size:13px;font-weight:normal;margin-top:4px}
-  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+  .streak{display:flex;align-items:center;gap:12px}
+  .streak .fire{font-size:40px;filter:grayscale(1);opacity:.45}
+  .streak.hot{border-color:#fdba74;background:#fff7ed}
+  .streak.hot .fire{filter:none;opacity:1}
+  .streak .sbody{flex:1}
+  .streak b{font-size:32px;color:#ea580c}
+  .streak .best{font-size:13px;color:var(--sub);margin-left:10px}
+  .milestone{background:linear-gradient(135deg,#fde68a,#fdba74);border-radius:18px;padding:18px 12px;margin:16px 0 0}
+  .ms-big{font-size:26px;font-weight:bold;color:#7c2d12}
+  .ms-sub{font-size:15px;color:#7c2d12;margin-top:4px}
+  .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px}
   .stats .card{margin:0;padding:10px 12px}
   .stats b{font-size:22px}
   .sec{font-size:13px;color:var(--sub);margin:14px 2px 8px}
@@ -104,10 +114,16 @@
     <div id="main" class="hide">
       <div class="card test" id="testCard" onclick="openTest()"></div>
       <button class="big" id="bigBtn" onclick="startDaily()"></button>
+      <div class="card streak" id="streakCard">
+        <div class="fire">🔥</div>
+        <div class="sbody">
+          <div>連続 <b id="stStreak">0</b> 日<span class="best">最高 <span id="stBest">0</span> 日</span></div>
+          <div class="small" id="stNext"></div>
+        </div>
+      </div>
       <div class="stats">
-        <div class="card"><div class="small">連続</div><b id="stStreak">0</b> 日</div>
-        <div class="card"><div class="small"><ruby>復習<rt>ふくしゅう</rt></ruby></div><b id="stRev">0</b> 問</div>
-        <div class="card"><div class="small">今日</div><b id="stToday">0</b> 問</div>
+        <div class="card"><div class="small"><ruby>復習<rt>ふくしゅう</rt></ruby>（今日の分）</div><b id="stRev">0</b> 問</div>
+        <div class="card"><div class="small">今日といた数</div><b id="stToday">0</b> 問</div>
       </div>
       <div class="sec">この1週間</div>
       <div class="week" id="week"></div>
@@ -143,6 +159,7 @@
 
   <!-- 結果 -->
   <section class="screen center" id="done">
+    <div class="milestone hide" id="milestone"></div>
     <div class="praise" id="praise"></div>
     <div class="score" id="score"></div>
     <div class="card" style="margin-top:16px" id="doneNote"></div>
