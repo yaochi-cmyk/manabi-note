@@ -11,7 +11,7 @@
 <title>まなびノート 中1</title>
 <style>
   :root{--bg:#f6f7fb;--card:#fff;--ink:#1f2937;--sub:#6b7280;--line:#e5e7eb;
-    --ma:#ef4444;--en:#3b82f6;--ok:#16a34a;--ng:#ef4444;--main:#f59e0b}
+    --ma:#ef4444;--en:#3b82f6;--ok:#16a34a;--ng:#ef4444;--main:#f59e0b;--kj:#059669}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;font-size:17px}
   .wrap{max-width:440px;margin:0 auto;padding:14px 14px 40px}
@@ -64,7 +64,10 @@
   .q .meta{font-size:13px;color:var(--sub);margin-bottom:10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
   .q .text{font-size:23px;line-height:1.6;word-break:break-word}
   .chip{font-size:11px;color:#fff;border-radius:6px;padding:2px 7px}
-  .chip.ma{background:var(--ma)}.chip.en{background:var(--en)}.chip.rv{background:#8b5cf6}
+  .chip.ma{background:var(--ma)}.chip.en{background:var(--en)}.chip.rv{background:#8b5cf6}.chip.kj{background:var(--kj)}
+  .tag.kj{background:var(--kj)}
+  .kjbtn{display:block;width:100%;border:2px solid var(--kj);background:#ecfdf5;color:#065f46;border-radius:16px;padding:14px 12px;font-size:18px;font-weight:bold;cursor:pointer;margin:0 0 12px;font-family:inherit;text-align:left}
+  .kjbtn small{display:block;font-size:12px;font-weight:normal;color:#047857;margin-top:3px}
   .choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .choice{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:16px 6px;min-height:64px;font-size:20px;cursor:pointer;color:var(--ink);font-family:inherit;word-break:break-word}
   .choice:disabled{color:var(--ink);opacity:1}
@@ -114,6 +117,7 @@
     <div id="main" class="hide">
       <div class="card test" id="testCard" onclick="openTest()"></div>
       <button class="big" id="bigBtn" onclick="startDaily()"></button>
+      <button class="kjbtn" id="kjBtn" onclick="startKanji()"></button>
       <div class="card streak" id="streakCard">
         <div class="fire">🔥</div>
         <div class="sbody">
@@ -131,6 +135,8 @@
       <div class="card road" id="road-ma"></div>
       <div class="sec">英語のすすみぐあい</div>
       <div class="card road" id="road-en"></div>
+      <div class="sec">漢検4級のすすみぐあい <span class="small">（1つの単元に40字・8問続けて正解でクリア）</span></div>
+      <div class="card road" id="road-kj"></div>
       <div class="two">
         <button class="sbtn" onclick="openTest()">📅 テスト<ruby>前<rt>まえ</rt></ruby>モード<small>日にちと<ruby>範囲<rt>はんい</rt></ruby>を入れる</small></button>
         <button class="sbtn" onclick="startCheck()">🔍 <ruby>力<rt>ちから</rt></ruby>だめし<small>もう一度やり直す</small></button>
@@ -163,7 +169,7 @@
     <div class="praise" id="praise"></div>
     <div class="score" id="score"></div>
     <div class="card" style="margin-top:16px" id="doneNote"></div>
-    <button class="btn" id="moreBtn" onclick="startDaily()">もう5問やる</button>
+    <button class="btn" id="moreBtn" onclick="startMore()">もう5問やる</button>
     <button class="btn ghost" onclick="show('home')">ホームにもどる</button>
   </section>
 
@@ -188,6 +194,8 @@
   </section>
 </div>
 <script src="js/content.js"></script>
+<script src="js/kanken4.js"></script>
+<script src="js/kanken.js"></script>
 <script src="js/app.js"></script>
 <script>if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');</script>
 </body>
