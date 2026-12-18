@@ -17,7 +17,9 @@ function html(t) {
 }
 
 /* ───── 記録 ───── */
-const defaults = () => ({ placed: false, cleared: {}, ust: {}, review: [], days: {}, streak: { last: null, count: 0 }, test: null, furi: true });
+const defaults = () => ({ placed: false, cleared: {}, ust: {}, review: [], days: {}, streak: { last: null, count: 0 }, best: 0, test: null, furi: true });
+const MILESTONES = [3, 7, 14, 30, 60, 100, 200, 365];
+const nextMilestone = c => MILESTONES.find(m => m > c);
 let S;
 try { S = Object.assign(defaults(), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { S = defaults(); }
 function save() {
@@ -78,6 +80,8 @@ function record(ok) {
   if (S.streak.last !== td) {
     S.streak.count = S.streak.last === addDays(td, -1) ? S.streak.count + 1 : 1;
     S.streak.last = td;
+    if (S.streak.count > (S.best || 0)) { S.best = S.streak.count; if (Q) Q.newBest = S.best > 1; }
+    if (Q && MILESTONES.includes(S.streak.count)) Q.milestone = S.streak.count;
   }
   save();
 }
@@ -119,7 +123,13 @@ function renderHome() {
   $('bigBtn').innerHTML = dd.n >= 5
     ? '今日の5問はクリア！✨<small>もう5問やる</small>'
     : '今日の5問をはじめる<small>3分くらい・数学と英語がまざって出ます</small>';
-  $('stStreak').textContent = streakNow();
+  const sc = streakNow(), nm = nextMilestone(sc), doneToday = S.streak.last === td;
+  $('stStreak').textContent = sc;
+  $('stBest').textContent = Math.max(S.best || 0, sc);
+  $('stNext').textContent = sc === 0 ? '今日1問とくと、連続1日目！'
+    : !doneToday ? `今日もとけば ${sc + 1}日連続！`
+    : nm ? `あと ${nm - sc}日で ${nm}日連続！` : 'すごい記録！';
+  $('streakCard').classList.toggle('hot', doneToday && sc > 0);
   $('stRev').textContent = dueReviews().length;
   $('stToday').textContent = dd.n;
   $('week').innerHTML = Array.from({ length: 7 }, (_, k) => {
@@ -232,6 +242,7 @@ function finishCheck() {
   const line = s => Q.res[s] ? `「${html(nameOf(Q.res[s]))}」から始めます` : 'ぜんぶできました！ 復習から始めます';
   $('praise').textContent = 'おつかれさま！';
   $('score').textContent = '';
+  $('milestone').classList.add('hide');
   $('doneNote').innerHTML = `<div class="lines">📐 数学は ${line('ma')}<br>🔤 英語は ${line('en')}<br>
     <span class="small">これから毎日「今日の5問」で、少しずつ進めていこう。</span></div>`;
   $('moreBtn').classList.add('hide');
@@ -242,7 +253,11 @@ function finishDaily() {
   const r = Q.right, tot = Q.list.length;
   $('praise').textContent = r >= 4 ? 'すごい！🎉' : r >= 2 ? 'よくがんばった！' : 'おつかれさま！';
   $('score').textContent = `${r} / ${tot}`;
-  const lines = [`✅ 連続 <b>${streakNow()}</b> 日`, `📝 今日は <b>${(S.days[today()] || { n: 0 }).n}</b> 問ときました`];
+  const ms = $('milestone');
+  ms.classList.toggle('hide', !Q.milestone);
+  if (Q.milestone) ms.innerHTML = `<div class="ms-big">🎉 ${Q.milestone}日連続 達成！</div><div class="ms-sub">${
+    Q.milestone >= 30 ? '本当にすごい！ この力は本物だよ' : Q.milestone >= 7 ? '毎日つづけられて、えらい！' : 'いい調子！ このままつづけよう'}</div>`;
+  const lines = [`🔥 連続 <b>${streakNow()}</b> 日${Q.newBest && !Q.milestone ? '（最高記録！）' : ''}`,`📝 今日は <b>${(S.days[today()] || { n: 0 }).n}</b> 問ときました`];
   if (Q.wrongs) lines.push(`🔁 1回でできなかった <b>${Q.wrongs}</b> 問は、明日もう一度出ます`);
   Q.cleared.forEach(id => {
     lines.push(`🎉「${html(nameOf(id))}」クリア！`);
