@@ -269,6 +269,94 @@ const M7 = { id: 'm7', s: 'ma', lv: '中1', name: '{方程式|ほうていしき
     `${p1 * n} ${MI} ${p1}x + ${p2}x = ${T} → ${p2 - p1}x = ${T - p1 * n}、x = ${x}`);
 } };
 
+// 比例と反比例（グラフの読み取りは入れていない）
+const M8 = { id: 'm8', s: 'ma', lv: '中1', name: '{比例|ひれい}と{反比例|はんぴれい}', gen() {
+  const type = R(0, 7);
+  const prop = a => `y = ${a === 1 ? '' : a === -1 ? MI : n(a)}x`;              // y = 3x / y = −2x
+  const inv = a => `y = ${a < 0 ? MI : ''}${fr(Math.abs(a), 'x')}`;            // y = 12/x
+  const nz = (lo, hi) => { let v; do { v = R(lo, hi); } while (v === 0); return v; };
+  const divs = a => Array.from({ length: 12 }, (_, k) => k + 1).filter(d => Math.abs(a) % d === 0);
+
+  if (type === 0 || type === 1) {                           // 比例：式 / 値
+    let a; do { a = nz(-6, 8); } while (Math.abs(a) === 1);
+    const x1 = nz(-4, 5), y1 = a * x1;
+    const given = `y は x に{比例|ひれい}し、x = ${n(x1)} のとき y = ${n(y1)} です。`;
+    if (type === 0) {
+      const ans = prop(a);
+      return { t: `${given}\ny を x の式で表すと？`, a: ans,
+        c: opts(ans, [prop(y1), prop(-a), inv(y1), `y = x + ${y1 - x1}`].filter(s => !s.includes('+ 0') && !s.includes('+ −')), k => prop(a + k)),
+        h: ['{比例|ひれい}の式は y = ax（a は{比例定数|ひれいていすう}）', `a = y ÷ x = ${pn(y1)} ÷ ${pn(x1)} = ${n(a)}`, `答えは ${ans}`] };
+    }
+    let x2; do { x2 = nz(-6, 8); } while (x2 === x1);
+    const v = a * x2, ans = n(v);
+    return { t: `${given}\nx = ${n(x2)} のときの y の{値|あたい}は？`, a: ans,
+      c: opts(ans, [n(-v), n(y1 * x2), n(y1 + x2 - x1), n(v + a)], numFb(v)),
+      h: ['まず式 y = ax をもとめよう', `a = ${pn(y1)} ÷ ${pn(x1)} = ${n(a)} → ${prop(a)}`, `x = ${n(x2)} を入れて y = ${n(a)} × ${pn(x2)} = ${ans}`] };
+  }
+  if (type === 2 || type === 3) {                           // 反比例：式 / 値
+    let a = pick([6, 8, 12, 18, 20, 24, 30, 36]); if (Math.random() < 0.3) a = -a;
+    const ds = divs(a).filter(d => d !== 1 && d !== Math.abs(a));
+    const x1 = pick(ds) * (Math.random() < 0.25 ? -1 : 1), y1 = a / x1;
+    const given = `y は x に{反比例|はんぴれい}し、x = ${n(x1)} のとき y = ${n(y1)} です。`;
+    if (type === 2) {
+      const ans = inv(a);
+      return { t: `${given}\ny を x の式で表すと？`, a: ans,
+        c: opts(ans, [prop(a), inv(-a), `y = ${fr('x', Math.abs(a))}`, prop(y1 === 1 || y1 === -1 ? a : y1)], k => inv(a + (a > 0 ? k : -k))),
+        h: ['{反比例|はんぴれい}の式は y = ⟦a/x⟧（a は{比例定数|ひれいていすう}）', `a = x × y = ${pn(x1)} × ${pn(y1)} = ${n(a)}`, `答えは ${ans}`] };
+    }
+    let x2; do { x2 = pick(divs(a)) * (Math.random() < 0.25 ? -1 : 1); } while (x2 === x1);
+    const v = a / x2, ans = n(v);
+    return { t: `${given}\nx = ${n(x2)} のときの y の{値|あたい}は？`, a: ans,
+      c: opts(ans, [n(-v), Number.isInteger(y1 * x2 / x1) ? n(y1 * x2 / x1) : n(v + 1), n(a * x2), n(y1)], numFb(v)),
+      h: ['まず a = x × y をもとめよう', `a = ${pn(x1)} × ${pn(y1)} = ${n(a)} → ${inv(a)}`, `x = ${n(x2)} を入れて y = ${n(a)} ÷ ${pn(x2)} = ${ans}`] };
+  }
+  if (type === 4) {                                         // ことばの関係を式に
+    const p = R(6, 15) * 10, S = pick([12, 18, 24, 30, 36]), d = pick([60, 90, 120, 150]), v = R(5, 8) * 10, L = pick([60, 80, 100, 120]), w = R(3, 9), N = pick([24, 30, 36, 48]);
+    const S6 = pick([
+      [`1個${p}円のパンを x 個買ったときの代金 y 円`, prop(p), 'p', p, '代金 ＝ 1個のねだん × 個数'],
+      [`面積が${S}cm²の長方形の、たて x cm と横 y cm`, inv(S), 'i', S, 'たて × 横 ＝ 面積 なので x × y ＝ ' + S],
+      [`${d}km の道のりを、時速 x km で進むときにかかる時間 y 時間`, inv(d), 'i', d, '時間 ＝ 道のり ÷ 速さ'],
+      [`分速${v}m で x 分歩いたときの道のり y m`, prop(v), 'p', v, '道のり ＝ 速さ × 時間'],
+      [`${L}L 入る水そうに、毎分 x L ずつ水を入れたとき、いっぱいになるまでの時間 y 分`, inv(L), 'i', L, '時間 ＝ 全部の量 ÷ 1分に入る量'],
+      [`1本${w}g のくぎ x 本の重さ y g`, prop(w), 'p', w, '全体の重さ ＝ 1本の重さ × 本数'],
+      [`${N}個のあめを x 人で同じ数ずつ分けたときの、1人分の個数 y 個`, inv(N), 'i', N, '1人分 ＝ 全部の数 ÷ 人数']]);
+    const [txt, ans, kind, k, word] = S6;
+    return { t: `${txt}。\ny を x の式で表すと？`, a: ans,
+      c: opts(ans, [kind === 'p' ? inv(k) : prop(k), `y = x + ${k}`, `y = ${fr('x', k)}`, `y = ${k} ${MI} x`], j => prop(k + j)),
+      h: [`ことばの式：${word}`, kind === 'p' ? `x が2倍・3倍になると y も2倍・3倍 → {比例|ひれい}` : `x が2倍・3倍になると y は⟦1/2⟧・⟦1/3⟧ → {反比例|はんぴれい}`, `答えは ${ans}`] };
+  }
+  if (type === 5) {                                         // 比例する / 反比例するのはどれ？
+    const wantP = Math.random() < 0.5;
+    const P = pick([`1本${R(5, 9) * 10}円のえん筆 x 本の代金 y 円`, `秒速${R(2, 6)}m で x 秒進んだ道のり y m`, `1まい${R(2, 9)}g の紙 x まいの重さ y g`]);
+    const I = pick([`${pick([24, 36, 48])}km の道のりを時速 x km で進む時間 y 時間`, `面積${pick([20, 24, 30])}cm² の長方形のたて x cm と横 y cm`, `${pick([30, 40, 60])}まいのカードを x 人で分けた1人分 y まい`]);
+    const NN = mix([`${R(5, 9) * 100}円持っていて、x 円使ったときの残り y 円`, `1辺 x cm の正方形の面積 y cm²`, `${R(3, 9) * 10}cm のひもから x cm 切り取った残り y cm`, `x 歳の人の身長 y cm`]).slice(0, 2);
+    const ans = wantP ? P : I;
+    return { t: `y が x に${wantP ? '{比例|ひれい}' : '{反比例|はんぴれい}'}するものはどれ？`, a: ans, c: [wantP ? I : P, ...NN],
+      h: [wantP ? '{比例|ひれい}は y = ax の形。x が2倍になると y も2倍' : '{反比例|はんぴれい}は y = ⟦a/x⟧ の形。x が2倍になると y は⟦1/2⟧倍', 'それぞれ、y を x の式で表してみよう（残りの数や面積 x² は、どちらでもない）', `答えは「${ans}」`] };
+  }
+  if (type === 6) {                                         // 座標
+    const x = nz(-6, 6), y = nz(-6, 6);
+    const dir = (v, p, m) => `${v > 0 ? p : m}へ${Math.abs(v)}`;
+    const pt = (a, b) => `(${n(a)}, ${n(b)})`, ans = pt(x, y);
+    return { t: `点 P は、{原点|げんてん}から${dir(x, '右', '左')}、${dir(y, '上', '下')} 進んだところにあります。点 P の{座標|ざひょう}は？`, a: ans,
+      c: opts(ans, [pt(y, x), pt(-x, y), pt(x, -y), pt(-x, -y)], k => pt(x + k, y)),
+      h: ['{座標|ざひょう}は（x {座標|ざひょう}, y {座標|ざひょう}）の順に書きます', '右は +、左は −、上は +、下は −', `x は ${n(x)}、y は ${n(y)} → ${ans}`] };
+  }
+  // 表から式を見つける
+  const isP = Math.random() < 0.5;
+  if (isP) {
+    let a; do { a = nz(-5, 6); } while (Math.abs(a) === 1);
+    const xs = [1, 2, 3, 4], ans = prop(a);
+    return { t: `x と y の{関係|かんけい}が下の表のようになっています。\nx：${xs.join('、')}\ny：${xs.map(x => n(a * x)).join('、')}\ny を x の式で表すと？`, a: ans,
+      c: opts(ans, [inv(a), prop(-a), `y = x + ${Math.abs(a) - 1}`, prop(a + 1)].filter(s => !s.includes('+ 0')), k => prop(a + k + 1)),
+      h: ['x が2倍、3倍になると y はどうなる？', `y ÷ x がいつも ${n(a)} → {比例|ひれい}`, `答えは ${ans}`] };
+  }
+  const a = pick([12, 24, 36, 60]), xs = [1, 2, 3, 4, 6].filter(x => a % x === 0).slice(0, 4), ans = inv(a);
+  return { t: `x と y の{関係|かんけい}が下の表のようになっています。\nx：${xs.join('、')}\ny：${xs.map(x => a / x).join('、')}\ny を x の式で表すと？`, a: ans,
+    c: opts(ans, [prop(a), inv(a / 2), `y = ${fr('x', a)}`, `y = ${a} ${MI} x`], k => inv(a + k * 6)),
+    h: ['x が2倍、3倍になると y はどうなる？', `x × y がいつも ${a} → {反比例|はんぴれい}`, `答えは ${ans}`] };
+} };
+
 /* ───────── 英語 ───────── */
 
 const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -368,4 +456,4 @@ const E5 = { id: 'e5', s: 'en', lv: '中1', name: '{一般|いっぱん}{動詞|
       `{主語|しゅご}は「${S}」→「${ans}」。${S} ${ans} ${base} ${obj}.`] };
 } };
 
-const UNITS = [M1, M2, M3, M4, M5, M6, M7, E1, E2, E3, E4, E5];
+const UNITS = [M1, M2, M3, M4, M5, M6, M7, M8, E1, E2, E3, E4, E5];
