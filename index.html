@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f59e0b">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="まなびノート">
+<title>まなびノート 中1</title>
+<style>
+  :root{--bg:#f6f7fb;--card:#fff;--ink:#1f2937;--sub:#6b7280;--line:#e5e7eb;
+    --ma:#ef4444;--en:#3b82f6;--ok:#16a34a;--ng:#ef4444;--main:#f59e0b}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;font-size:17px}
+  .wrap{max-width:440px;margin:0 auto;padding:14px 14px 40px}
+  header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+  h1{font-size:19px;margin:0}
+  .toggle{font-size:13px;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 12px;cursor:pointer;color:var(--ink)}
+  rt{font-size:.55em;color:#6b7280}
+  body.nofuri rt{display:none}
+  .small{font-size:12px;color:var(--sub)}
+  .hide{display:none!important}
+  .screen{display:none}.screen.on{display:block}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+  .test{display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+  .big-num{font-size:26px;color:var(--ma)}
+  .big{display:block;width:100%;border:0;border-radius:18px;background:var(--main);color:#fff;font-size:22px;font-weight:bold;padding:22px 0;cursor:pointer;box-shadow:0 4px 0 #d97706;margin:6px 0 14px;font-family:inherit}
+  .big:active{transform:translateY(3px);box-shadow:0 1px 0 #d97706}
+  .big small{display:block;font-size:13px;font-weight:normal;margin-top:4px}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+  .stats .card{margin:0;padding:10px 12px}
+  .stats b{font-size:22px}
+  .sec{font-size:13px;color:var(--sub);margin:14px 2px 8px}
+  .week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+  .day{aspect-ratio:1;border-radius:9px;background:var(--line);font-size:12px;display:flex;align-items:center;justify-content:center;color:var(--sub)}
+  .day.d{background:#86efac;color:#14532d;font-weight:bold}
+  .day.td{outline:2px solid var(--main)}
+  .road{display:flex;flex-direction:column;gap:8px}
+  .step{display:flex;align-items:center;gap:8px;font-size:15px}
+  .dot{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;color:#fff;flex:none}
+  .done .dot{background:var(--ok)}.now .dot{background:var(--main)}.todo .dot{background:#d1d5db}
+  .now{font-weight:bold}.todo{color:var(--sub)}
+  .tag{font-size:11px;border-radius:6px;padding:1px 6px;color:#fff;flex:none}
+  .step > span:nth-child(2){flex:1}
+  .tag.el{background:#9ca3af}.tag.ma{background:var(--ma)}.tag.en{background:var(--en)}.tag.tr{background:#8b5cf6}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .sbtn{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:14px 10px;font-size:15px;cursor:pointer;text-align:left;color:var(--ink);font-family:inherit}
+  .sbtn small{display:block;color:var(--sub);font-size:12px;margin-top:3px}
+  .prog{height:10px;background:var(--line);border-radius:99px;overflow:hidden;margin-bottom:12px}
+  .prog i{display:block;height:100%;background:var(--main);transition:width .3s}
+  .q{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:12px}
+  .q .meta{font-size:13px;color:var(--sub);margin-bottom:10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .q .text{font-size:23px;line-height:1.6;word-break:break-word}
+  .chip{font-size:11px;color:#fff;border-radius:6px;padding:2px 7px}
+  .chip.ma{background:var(--ma)}.chip.en{background:var(--en)}.chip.rv{background:#8b5cf6}
+  .choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .choice{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:16px 6px;min-height:64px;font-size:20px;cursor:pointer;color:var(--ink);font-family:inherit;word-break:break-word}
+  .choice:disabled{color:var(--ink);opacity:1}
+  .choice.ok{border-color:var(--ok);background:#f0fdf4}.choice.ng{border-color:var(--ng);background:#fef2f2;color:#9ca3af}
+  .fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.15;margin:0 3px}
+  .fr span:first-child{border-bottom:2px solid currentColor;padding:0 4px}
+  .fb{margin:12px 0 6px;font-size:18px;font-weight:bold;min-height:26px}
+  .hint{background:#fffbeb;border:1px solid #fde68a;border-radius:14px;padding:12px 14px;margin-top:8px;font-size:16px;line-height:1.8;display:none}
+  .hint.on{display:block}
+  .hint b{color:#b45309;font-size:13px;display:block}
+  .btn{display:block;width:100%;padding:15px;border:0;border-radius:14px;background:var(--ink);color:#fff;font-size:17px;cursor:pointer;margin-top:10px;font-family:inherit}
+  .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+  .btn.hintbtn{background:#fbbf24;color:#422006}
+  .btn.idk{background:transparent;color:var(--sub);border:1px dashed #d1d5db}
+  .center{text-align:center}
+  .praise{font-size:30px;font-weight:bold;margin:24px 0 6px}
+  .score{font-size:56px;font-weight:bold;color:var(--main)}
+  .lines{font-size:15px;line-height:2;text-align:left}
+  label.f{font-size:14px;color:var(--sub);display:block;margin:10px 0 4px}
+  input[type=date]{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;font-size:16px;font-family:inherit;background:#fff}
+  .chk{display:flex;align-items:center;gap:8px;padding:8px 2px;font-size:15px;border-bottom:1px solid var(--line)}
+  .chk input{width:20px;height:20px}
+  .plan{width:100%;border-collapse:collapse;font-size:14px}
+  .plan td{padding:8px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+  .nw{white-space:nowrap}
+  .link{background:none;border:0;color:var(--sub);text-decoration:underline;font-size:13px;cursor:pointer;padding:8px;font-family:inherit}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>まなびノート <span class="small">中1</span></h1>
+    <button class="toggle" onclick="setFuri(!S.furi)">ふりがな</button>
+  </header>
+
+  <!-- ホーム -->
+  <section class="screen on" id="home">
+    <div id="welcome" class="hide">
+      <div class="card">
+        <b style="font-size:18px">はじめまして！</b>
+        <p style="line-height:1.8;margin:8px 0 0">まず「<ruby>力<rt>ちから</rt></ruby>だめし」で、どこから始めるかを決めよう。小学校の九九やアルファベットから、やさしい<ruby>順<rt>じゅん</rt></ruby>に出ます。わからない問題は「わからない」を<ruby>押<rt>お</rt></ruby>してOK。</p>
+      </div>
+      <button class="big" onclick="startCheck()"><ruby>力<rt>ちから</rt></ruby>だめしをはじめる<small>5分くらい</small></button>
+      <div class="center"><button class="link" onclick="skipCheck()">とばして、いちばん最初から始める</button></div>
+    </div>
+
+    <div id="main" class="hide">
+      <div class="card test" id="testCard" onclick="openTest()"></div>
+      <button class="big" id="bigBtn" onclick="startDaily()"></button>
+      <div class="stats">
+        <div class="card"><div class="small">連続</div><b id="stStreak">0</b> 日</div>
+        <div class="card"><div class="small"><ruby>復習<rt>ふくしゅう</rt></ruby></div><b id="stRev">0</b> 問</div>
+        <div class="card"><div class="small">今日</div><b id="stToday">0</b> 問</div>
+      </div>
+      <div class="sec">この1週間</div>
+      <div class="week" id="week"></div>
+      <div class="sec">数学のすすみぐあい</div>
+      <div class="card road" id="road-ma"></div>
+      <div class="sec">英語のすすみぐあい</div>
+      <div class="card road" id="road-en"></div>
+      <div class="two">
+        <button class="sbtn" onclick="openTest()">📅 テスト<ruby>前<rt>まえ</rt></ruby>モード<small>日にちと<ruby>範囲<rt>はんい</rt></ruby>を入れる</small></button>
+        <button class="sbtn" onclick="startCheck()">🔍 <ruby>力<rt>ちから</rt></ruby>だめし<small>もう一度やり直す</small></button>
+      </div>
+      <div class="center" style="margin-top:16px"><button class="link" onclick="resetAll()">記録をすべて消す</button></div>
+    </div>
+  </section>
+
+  <!-- 問題 -->
+  <section class="screen" id="quiz">
+    <div class="prog"><i id="bar"></i></div>
+    <div class="q">
+      <div class="meta"><span class="chip" id="chip"></span><span id="unit"></span><span id="rev"></span></div>
+      <div class="text" id="qText"></div>
+    </div>
+    <div class="choices" id="choices"></div>
+    <div class="fb" id="fb"></div>
+    <div class="hint" id="h1"></div>
+    <div class="hint" id="h2"></div>
+    <div class="hint" id="h3"></div>
+    <button class="btn idk" id="idkBtn" onclick="answer(null,null)">わからない</button>
+    <button class="btn hintbtn hide" id="hintBtn" onclick="moreHint()">ヒントを見る</button>
+    <button class="btn hide" id="nextBtn" onclick="nextQ()">次へ</button>
+    <button class="btn ghost" onclick="show('home')">やめる</button>
+  </section>
+
+  <!-- 結果 -->
+  <section class="screen center" id="done">
+    <div class="praise" id="praise"></div>
+    <div class="score" id="score"></div>
+    <div class="card" style="margin-top:16px" id="doneNote"></div>
+    <button class="btn" id="moreBtn" onclick="startDaily()">もう5問やる</button>
+    <button class="btn ghost" onclick="show('home')">ホームにもどる</button>
+  </section>
+
+  <!-- テスト前モード -->
+  <section class="screen" id="testmode">
+    <div class="card">
+      <b>📅 テスト<ruby>前<rt>まえ</rt></ruby>モード</b>
+      <label class="f">テストの日</label>
+      <input type="date" id="tDate" onchange="drawPlan()">
+      <label class="f">数学の<ruby>範囲<rt>はんい</rt></ruby>（あてはまるものをえらぶ）</label>
+      <div id="tUnits-ma"></div>
+      <label class="f">英語の<ruby>範囲<rt>はんい</rt></ruby></label>
+      <div id="tUnits-en"></div>
+    </div>
+    <div class="card">
+      <b style="font-size:14px">毎日の<ruby>予定<rt>よてい</rt></ruby>（自動で問題を合わせます）</b>
+      <table class="plan" id="tPlan"></table>
+    </div>
+    <button class="btn" onclick="saveTest()">これでOK</button>
+    <button class="btn ghost hide" id="tDel" onclick="delTest()">テストの設定を消す</button>
+    <button class="btn ghost" onclick="show('home')">もどる</button>
+  </section>
+</div>
+<script src="js/content.js"></script>
+<script src="js/app.js"></script>
+<script>if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');</script>
+</body>
+</html>
