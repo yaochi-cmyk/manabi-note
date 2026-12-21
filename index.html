@@ -12,7 +12,7 @@
 <title>まなびノート 中1</title>
 <style>
   :root{--bg:#f6f7fb;--card:#fff;--ink:#1f2937;--sub:#6b7280;--line:#e5e7eb;
-    --ma:#ef4444;--en:#3b82f6;--ok:#16a34a;--ng:#ef4444;--main:#f59e0b;--kj:#059669;--ri:#0d9488;--sh:#a16207}
+    --ma:#ef4444;--en:#3b82f6;--ok:#16a34a;--ng:#ef4444;--main:#f59e0b;--kj:#059669;--ri:#0d9488;--sh:#a16207;--ko:#be185d}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;font-size:17px}
   .wrap{max-width:440px;margin:0 auto;padding:14px 14px 40px}
@@ -71,8 +71,8 @@
   .choices.long{grid-template-columns:1fr}
   .choices.long .choice{font-size:18px;min-height:52px;padding:12px 8px}
   .chip{font-size:11px;color:#fff;border-radius:6px;padding:2px 7px}
-  .chip.ma{background:var(--ma)}.chip.en{background:var(--en)}.chip.rv{background:#8b5cf6}.chip.kj{background:var(--kj)}.chip.ri{background:var(--ri)}.chip.sh{background:var(--sh)}
-  .tag.kj{background:var(--kj)}.tag.ri{background:var(--ri)}.tag.sh{background:var(--sh)}
+  .chip.ma{background:var(--ma)}.chip.en{background:var(--en)}.chip.rv{background:#8b5cf6}.chip.kj{background:var(--kj)}.chip.ri{background:var(--ri)}.chip.sh{background:var(--sh)}.chip.ko{background:var(--ko)}
+  .tag.kj{background:var(--kj)}.tag.ri{background:var(--ri)}.tag.sh{background:var(--sh)}.tag.ko{background:var(--ko)}
   .pick{display:flex;gap:6px;margin:4px 0 0}
   .pick button{flex:1;border:2px solid #e5e7eb;background:#fff;color:#374151;border-radius:12px;padding:9px 0;font-size:15px;font-weight:bold;cursor:pointer;font-family:inherit}
   .pick button.on{border-color:var(--main);background:#fffbeb;color:#b45309}
@@ -131,7 +131,7 @@
 
     <div id="main" class="hide">
       <div class="card test" id="testCard" onclick="openTest()"></div>
-      <div class="pick" id="pick"><button data-p="both" onclick="setPick('both')">まぜる</button><button data-p="ma" onclick="setPick('ma')">数学</button><button data-p="en" onclick="setPick('en')">英語</button><button data-p="ri" onclick="setPick('ri')">理科</button><button data-p="sh" onclick="setPick('sh')">社会</button></div>
+      <div class="pick" id="pick"><button data-p="both" onclick="setPick('both')">まぜる</button><button data-p="ma" onclick="setPick('ma')">数学</button><button data-p="en" onclick="setPick('en')">英語</button><button data-p="ri" onclick="setPick('ri')">理科</button><button data-p="sh" onclick="setPick('sh')">社会</button><button data-p="ko" onclick="setPick('ko')">国語</button></div>
       <div class="pick cnt" id="cnt"><button data-n="5" onclick="setCnt(5)">5問</button><button data-n="10" onclick="setCnt(10)">10問</button><button data-n="15" onclick="setCnt(15)">15問</button></div>
       <button class="big" id="bigBtn" onclick="startDaily()"></button>
       <button class="kjbtn" id="kjBtn" onclick="startKanji()"></button>
@@ -157,6 +157,8 @@
       <div class="sec">社会のすすみぐあい</div>
       <div class="tabs" id="tabs-sh"></div>
       <div class="card road" id="road-sh"></div>
+      <div class="sec">国語のすすみぐあい</div>
+      <div class="card road" id="road-ko"></div>
       <div class="sec">漢検4級のすすみぐあい <span class="small">（1つの単元に40字・8問続けて正解でクリア）</span></div>
       <div class="card road" id="road-kj"></div>
       <div class="two">
@@ -210,6 +212,8 @@
       <div id="tUnits-ri"></div>
       <label class="f">社会の<ruby>範囲<rt>はんい</rt></ruby></label>
       <div id="tUnits-sh"></div>
+      <label class="f">国語の<ruby>範囲<rt>はんい</rt></ruby></label>
+      <div id="tUnits-ko"></div>
     </div>
     <div class="card">
       <b style="font-size:14px">毎日の<ruby>予定<rt>よてい</rt></ruby>（自動で問題を合わせます）</b>
@@ -228,6 +232,7 @@
 <script src="js/kukan.js"></script>
 <script src="js/rika.js"></script>
 <script src="js/shakai.js"></script>
+<script src="js/kokugo.js"></script>
 <script src="js/kanken4.js"></script>
 <script src="js/kanken.js"></script>
 <script src="js/app.js"></script>
