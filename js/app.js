@@ -59,13 +59,14 @@ function makeQ(u) {
   return q;
 }
 const SUBS = { daily: ['ma', 'en', 'ri', 'sh'], kanji: ['kj'] };
+const dailyN = () => [5, 10, 15].includes(S.cnt) ? S.cnt : 5;   // 今日の問題の数（5・10・15問から選ぶ）
 const dailySubs = () => SUBS.daily.includes(S.pick) ? [S.pick] : SUBS.daily;   // 毎日の5問で出す教科
 const dueReviews = (subs = SUBS.daily) => S.review.filter(r => r.due <= today() && subs.includes(r.q.s));
 const streakNow = () => (S.streak.last === today() || S.streak.last === addDays(today(), -1)) ? S.streak.count : 0;
 
 function buildSession(n, subs = SUBS.daily) {
   const daily = !subs.includes('kj'), t = daily ? testInfo() : null;
-  let pool = dueReviews(subs), maxRev = Math.min(daily ? 3 : 4, n - 2);
+  let pool = dueReviews(subs), maxRev = Math.min(daily ? Math.max(3, Math.round(n * 0.4)) : 4, n - 2);   // 5問→3・10問→4・15問→6
   if (t && t.left <= 2) {                                  // テスト2日前からは、まちがえた問題の総まとめ
     const inRange = r => subs.includes(r.q.s) && (t[r.q.s] || []).includes(r.q.u);
     const p = S.review.filter(inRange);
@@ -131,10 +132,12 @@ function renderHome() {
   $('testCard').innerHTML = t
     ? `<div>${html('テストまで')}<br><span class="small">${md(t.date)}</span></div><div>${t.left ? `あと <b class="big-num">${t.left}</b> 日` : '<b class="big-num">今日！</b>'}</div>`
     : `<div class="small">テストの日を入れると、毎日の問題をテストに合わせます</div><div>📅</div>`;
-  $('bigBtn').innerHTML = dd.n - (dd.kj || 0) >= 5
-    ? '今日の5問はクリア！✨<small>もう5問やる</small>'
-    : `今日の5問をはじめる<small>3分くらい・${{ ma: '数学だけが', en: '英語だけが', ri: '理科だけが', sh: '社会だけが' }[S.pick] || '数学・英語・理科・社会がまざって'}出ます</small>`;
+  const N = dailyN();
+  $('bigBtn').innerHTML = dd.n - (dd.kj || 0) >= N
+    ? `今日の${N}問はクリア！✨<small>もう${N}問やる</small>`
+    : `今日の${N}問をはじめる<small>${N / 5 * 3}分くらい・${{ ma: '数学だけが', en: '英語だけが', ri: '理科だけが', sh: '社会だけが' }[S.pick] || '数学・英語・理科・社会がまざって'}出ます</small>`;
   document.querySelectorAll('#pick button').forEach(b => b.classList.toggle('on', b.dataset.p === (SUBS.daily.includes(S.pick) ? S.pick : 'both')));
+  document.querySelectorAll('#cnt button').forEach(b => b.classList.toggle('on', +b.dataset.n === N));
   const sc = streakNow(), nm = nextMilestone(sc), doneToday = S.streak.last === td;
   $('stStreak').textContent = sc;
   $('stBest').textContent = Math.max(S.best || 0, sc);
@@ -165,8 +168,9 @@ function renderHome() {
 /* ───── 問題 ───── */
 let Q = null;
 let lastKind = 'daily';
-function startDaily() { lastKind = 'daily'; Q = { mode: 'daily', kind: 'daily', list: buildSession(5, dailySubs()), i: 0, right: 0, wrongs: 0, cleared: [] }; show('quiz'); renderQ(); }
+function startDaily() { lastKind = 'daily'; Q = { mode: 'daily', kind: 'daily', list: buildSession(dailyN(), dailySubs()), i: 0, right: 0, wrongs: 0, cleared: [] }; show('quiz'); renderQ(); }
 function setPick(p) { S.pick = p; save(); renderHome(); }
+function setCnt(n) { S.cnt = n; save(); renderHome(); }
 function startKanji() { lastKind = 'kanji'; Q = { mode: 'daily', kind: 'kanji', list: buildSession(10, SUBS.kanji), i: 0, right: 0, wrongs: 0, cleared: [] }; show('quiz'); renderQ(); }
 // すすみぐあいでタップした単元だけを5問（その単元の復習があれば2問まで入れる）
 function startUnit(id) {
@@ -281,7 +285,7 @@ function finishDaily() {
   $('bar').style.width = '100%';
   const r = Q.right, tot = Q.list.length, rate = r / tot;
   $('praise').textContent = rate >= 0.8 ? 'すごい！🎉' : rate >= 0.4 ? 'よくがんばった！' : 'おつかれさま！';
-  $('moreBtn').textContent = Q.kind === 'kanji' ? 'もう10問やる' : 'もう5問やる';
+  $('moreBtn').textContent = Q.kind === 'kanji' ? 'もう10問やる' : Q.kind === 'daily' ? `もう${dailyN()}問やる` : 'もう5問やる';
   $('score').textContent = `${r} / ${tot}`;
   const ms = $('milestone');
   ms.classList.toggle('hide', !Q.milestone);
