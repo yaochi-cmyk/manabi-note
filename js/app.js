@@ -58,8 +58,8 @@ function makeQ(u) {
   if (q.fig) { let h = 0; for (const ch of q.fig) h = (h * 31 + ch.charCodeAt(0)) | 0; q.id += '|' + h; }   // 図がちがえば別の問題
   return q;
 }
-const SUBS = { daily: ['ma', 'en', 'ri'], kanji: ['kj'] };
-const dailySubs = () => ['ma', 'en', 'ri'].includes(S.pick) ? [S.pick] : SUBS.daily;   // 毎日の5問で出す教科
+const SUBS = { daily: ['ma', 'en', 'ri', 'sh'], kanji: ['kj'] };
+const dailySubs = () => SUBS.daily.includes(S.pick) ? [S.pick] : SUBS.daily;   // 毎日の5問で出す教科
 const dueReviews = (subs = SUBS.daily) => S.review.filter(r => r.due <= today() && subs.includes(r.q.s));
 const streakNow = () => (S.streak.last === today() || S.streak.last === addDays(today(), -1)) ? S.streak.count : 0;
 
@@ -133,8 +133,8 @@ function renderHome() {
     : `<div class="small">テストの日を入れると、毎日の問題をテストに合わせます</div><div>📅</div>`;
   $('bigBtn').innerHTML = dd.n - (dd.kj || 0) >= 5
     ? '今日の5問はクリア！✨<small>もう5問やる</small>'
-    : `今日の5問をはじめる<small>3分くらい・${{ ma: '数学だけが', en: '英語だけが', ri: '理科だけが' }[S.pick] || '数学・英語・理科がまざって'}出ます</small>`;
-  document.querySelectorAll('#pick button').forEach(b => b.classList.toggle('on', b.dataset.p === (['ma', 'en', 'ri'].includes(S.pick) ? S.pick : 'both')));
+    : `今日の5問をはじめる<small>3分くらい・${{ ma: '数学だけが', en: '英語だけが', ri: '理科だけが', sh: '社会だけが' }[S.pick] || '数学・英語・理科・社会がまざって'}出ます</small>`;
+  document.querySelectorAll('#pick button').forEach(b => b.classList.toggle('on', b.dataset.p === (SUBS.daily.includes(S.pick) ? S.pick : 'both')));
   const sc = streakNow(), nm = nextMilestone(sc), doneToday = S.streak.last === td;
   $('stStreak').textContent = sc;
   $('stBest').textContent = Math.max(S.best || 0, sc);
@@ -150,7 +150,7 @@ function renderHome() {
     const d = addDays(td, k - 6), on = (S.days[d] || {}).n > 0;
     return `<div class="day${on ? ' d' : ''}${d === td ? ' td' : ''}">${WD[new Date(d + 'T00:00:00').getDay()]}</div>`;
   }).join('');
-  for (const s of ['ma', 'en', 'ri', 'kj']) {
+  for (const s of ['ma', 'en', 'ri', 'sh', 'kj']) {
     const cur = firstUncleared(s), inTest = t && (t[s] || []);
     $('road-' + s).innerHTML = unitsOf(s).map((u, k) => {
       const st = S.cleared[u.id] ? 'done' : (cur && cur.id === u.id ? 'now' : 'todo');
@@ -187,7 +187,7 @@ function renderQ() {
   const q = Q.list[Q.i], check = Q.mode === 'check';
   $('bar').style.width = (check ? Math.min(Q.i / 22, 1) : Q.i / Q.list.length) * 100 + '%';
   const chip = $('chip');
-  chip.textContent = { ma: '数学', en: '英語', ri: '理科', kj: '漢検' }[q.s];
+  chip.textContent = { ma: '数学', en: '英語', ri: '理科', sh: '社会', kj: '漢検' }[q.s];
   chip.className = 'chip ' + q.s;
   $('unit').innerHTML = html(nameOf(q.u)) + (check ? '　<span class="small">力だめし</span>' : '');
   $('rev').innerHTML = q.rev ? '<span class="chip rv">前にまちがえた問題</span>' : '';
@@ -272,7 +272,7 @@ function finishCheck() {
   $('praise').textContent = 'おつかれさま！';
   $('score').textContent = '';
   $('milestone').classList.add('hide');
-  $('doneNote').innerHTML = `<div class="lines">📐 数学は ${line('ma')}<br>🔤 英語は ${line('en')}<br>🔬 理科は「${html(unitsOf('ri')[0].name)}」から始めます<br>
+  $('doneNote').innerHTML = `<div class="lines">📐 数学は ${line('ma')}<br>🔤 英語は ${line('en')}<br>🔬 理科は「${html(unitsOf('ri')[0].name)}」から始めます<br>🌏 社会は「${html(unitsOf('sh')[0].name)}」から始めます<br>
     <span class="small">これから毎日「今日の5問」で、少しずつ進めていこう。</span></div>`;
   $('moreBtn').classList.add('hide');
   show('done');
@@ -305,7 +305,7 @@ function openTest() {
   const t = S.test;
   $('tDate').min = today();
   $('tDate').value = t ? t.date : addDays(today(), 14);
-  for (const s of ['ma', 'en', 'ri']) {
+  for (const s of SUBS.daily) {
     $('tUnits-' + s).innerHTML = unitsOf(s).map(u =>
       `<label class="chk"><input type="checkbox" value="${u.id}" ${t && (t[s] || []).includes(u.id) ? 'checked' : ''}> ${html(u.name)} <span class="small">${u.lv}</span></label>`).join('');
   }
@@ -326,9 +326,9 @@ function saveTest() {
   const d = $('tDate').value;
   if (!d || d < today()) { alert('テストの日を入れてください'); return; }
   const sel = s => [...document.querySelectorAll(`#tUnits-${s} input:checked`)].map(i => i.value);
-  const ma = sel('ma'), en = sel('en'), ri = sel('ri');
-  if (!ma.length && !en.length && !ri.length) { alert('範囲を1つ以上えらんでください'); return; }
-  S.test = { date: d, ma, en, ri }; save(); show('home');
+  const ma = sel('ma'), en = sel('en'), ri = sel('ri'), sh = sel('sh');
+  if (!ma.length && !en.length && !ri.length && !sh.length) { alert('範囲を1つ以上えらんでください'); return; }
+  S.test = { date: d, ma, en, ri, sh }; save(); show('home');
 }
 function delTest() { if (confirm('テストの設定を消しますか？')) { S.test = null; save(); show('home'); } }
 function skipCheck() { S.placed = true; save(); renderHome(); }
