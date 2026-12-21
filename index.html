@@ -76,6 +76,7 @@
   .pick{display:flex;gap:6px;margin:4px 0 0}
   .pick button{flex:1;border:2px solid #e5e7eb;background:#fff;color:#374151;border-radius:12px;padding:9px 0;font-size:15px;font-weight:bold;cursor:pointer;font-family:inherit}
   .pick button.on{border-color:var(--main);background:#fffbeb;color:#b45309}
+  .pick.cnt button{padding:6px 0;font-size:14px}
   .kjbtn{display:block;width:100%;border:2px solid var(--kj);background:#ecfdf5;color:#065f46;border-radius:16px;padding:14px 12px;font-size:18px;font-weight:bold;cursor:pointer;margin:0 0 12px;font-family:inherit;text-align:left}
   .kjbtn small{display:block;font-size:12px;font-weight:normal;color:#047857;margin-top:3px}
   .choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -127,6 +128,7 @@
     <div id="main" class="hide">
       <div class="card test" id="testCard" onclick="openTest()"></div>
       <div class="pick" id="pick"><button data-p="both" onclick="setPick('both')">まぜる</button><button data-p="ma" onclick="setPick('ma')">数学</button><button data-p="en" onclick="setPick('en')">英語</button><button data-p="ri" onclick="setPick('ri')">理科</button><button data-p="sh" onclick="setPick('sh')">社会</button></div>
+      <div class="pick cnt" id="cnt"><button data-n="5" onclick="setCnt(5)">5問</button><button data-n="10" onclick="setCnt(10)">10問</button><button data-n="15" onclick="setCnt(15)">15問</button></div>
       <button class="big" id="bigBtn" onclick="startDaily()"></button>
       <button class="kjbtn" id="kjBtn" onclick="startKanji()"></button>
       <div class="card streak" id="streakCard">
