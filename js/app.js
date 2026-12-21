@@ -39,7 +39,10 @@ function testInfo() {
   const left = diff(today(), S.test.date);
   return left < 0 ? null : { ...S.test, left };
 }
-const firstUncleared = s => unitsOf(s).find(u => !S.cleared[u.id]) || null;
+// 社会は「地理」と「歴史」を並行して進める（学校と同じ）。lv でどちらの流れかを分ける
+const TRACKS = { sh: ['地理', '歴史'] };
+const trackOf = u => TRACKS[u.s] ? u.lv : null;
+const firstUncleared = (s, lv) => unitsOf(s).find(u => !S.cleared[u.id] && (!lv || u.lv === lv)) || null;
 function unitFor(s) {
   const t = testInfo(), list = unitsOf(s);
   if (t && t[s] && t[s].length) {
@@ -50,6 +53,10 @@ function unitFor(s) {
   if (s === 'kj') {                                         // 漢検：クリアした単元も3回に1回くらいまぜて忘れないように
     const done = list.filter(u => S.cleared[u.id]), cur = firstUncleared(s);
     return cur && (!done.length || Math.random() < 0.7) ? cur : pick(done.length ? done : list);
+  }
+  if (TRACKS[s]) {                                          // 地理と歴史の「いまの単元」から半分ずつ
+    const cur = TRACKS[s].map(lv => firstUncleared(s, lv)).filter(Boolean);
+    return cur.length ? pick(cur) : pick(list);
   }
   return firstUncleared(s) || pick(list);
 }
@@ -154,8 +161,13 @@ function renderHome() {
     return `<div class="day${on ? ' d' : ''}${d === td ? ' td' : ''}">${WD[new Date(d + 'T00:00:00').getDay()]}</div>`;
   }).join('');
   for (const s of ['ma', 'en', 'ri', 'sh', 'kj']) {
-    const cur = firstUncleared(s), inTest = t && (t[s] || []);
-    $('road-' + s).innerHTML = unitsOf(s).map((u, k) => {
+    const inTest = t && (t[s] || []), tr = TRACKS[s], lv = tr && (tr.includes(S.tab && S.tab[s]) ? S.tab[s] : tr[0]);
+    if (tr) $('tabs-' + s).innerHTML = tr.map(x => {
+      const all = unitsOf(s).filter(u => u.lv === x), dn = all.filter(u => S.cleared[u.id]).length;
+      return `<button class="${x === lv ? 'on' : ''}" onclick="setTab('${s}','${x}')">${x} <span class="small">${dn} / ${all.length}</span></button>`;
+    }).join('');
+    const cur = firstUncleared(s, lv);
+    $('road-' + s).innerHTML = unitsOf(s).filter(u => !lv || u.lv === lv).map((u, k) => {
       const st = S.cleared[u.id] ? 'done' : (cur && cur.id === u.id ? 'now' : 'todo');
       const dot = st === 'done' ? '✓' : st === 'now' ? '▶' : k + 1;
       const tag = `<span class="tag ${u.lv === '小学校' ? 'el' : s}">${u.lv}</span>`;
@@ -171,6 +183,7 @@ let lastKind = 'daily';
 function startDaily() { lastKind = 'daily'; Q = { mode: 'daily', kind: 'daily', list: buildSession(dailyN(), dailySubs()), i: 0, right: 0, wrongs: 0, cleared: [] }; show('quiz'); renderQ(); }
 function setPick(p) { S.pick = p; save(); renderHome(); }
 function setCnt(n) { S.cnt = n; save(); renderHome(); }
+function setTab(s, lv) { S.tab = { ...(S.tab || {}), [s]: lv }; save(); renderHome(); }
 function startKanji() { lastKind = 'kanji'; Q = { mode: 'daily', kind: 'kanji', list: buildSession(10, SUBS.kanji), i: 0, right: 0, wrongs: 0, cleared: [] }; show('quiz'); renderQ(); }
 // すすみぐあいでタップした単元だけを5問（その単元の復習があれば2問まで入れる）
 function startUnit(id) {
@@ -276,7 +289,7 @@ function finishCheck() {
   $('praise').textContent = 'おつかれさま！';
   $('score').textContent = '';
   $('milestone').classList.add('hide');
-  $('doneNote').innerHTML = `<div class="lines">📐 数学は ${line('ma')}<br>🔤 英語は ${line('en')}<br>🔬 理科は「${html(unitsOf('ri')[0].name)}」から始めます<br>🌏 社会は「${html(unitsOf('sh')[0].name)}」から始めます<br>
+  $('doneNote').innerHTML = `<div class="lines">📐 数学は ${line('ma')}<br>🔤 英語は ${line('en')}<br>🔬 理科は「${html(unitsOf('ri')[0].name)}」から始めます<br>🌏 社会は 地理「${html(firstUncleared('sh', '地理').name)}」と 歴史「${html(firstUncleared('sh', '歴史').name)}」から始めます<br>
     <span class="small">これから毎日「今日の5問」で、少しずつ進めていこう。</span></div>`;
   $('moreBtn').classList.add('hide');
   show('done');
@@ -296,7 +309,7 @@ function finishDaily() {
   if (Q.kind === 'unit' && !Q.cleared.length && !S.cleared[Q.unit]) lines.push(`📘「${html(nameOf(Q.unit))}」はあと ${Math.max(1, (unitById(Q.unit).need || 5) - (S.ust[Q.unit] || 0))} 問続けて正解でクリア`);
   Q.cleared.forEach(id => {
     lines.push(`🎉「${html(nameOf(id))}」クリア！`);
-    const s = unitById(id).s, nx = firstUncleared(s);
+    const u = unitById(id), s = u.s, nx = firstUncleared(s, trackOf(u));
     if (nx) lines.push(`➡ 次は「${html(nx.name)}」`);
   });
   $('doneNote').innerHTML = `<div class="lines">${lines.join('<br>')}</div>`;
@@ -310,11 +323,19 @@ function openTest() {
   $('tDate').min = today();
   $('tDate').value = t ? t.date : addDays(today(), 14);
   for (const s of SUBS.daily) {
-    $('tUnits-' + s).innerHTML = unitsOf(s).map(u =>
-      `<label class="chk"><input type="checkbox" value="${u.id}" ${t && (t[s] || []).includes(u.id) ? 'checked' : ''}> ${html(u.name)} <span class="small">${u.lv}</span></label>`).join('');
+    const box = u => `<label class="chk"><input type="checkbox" value="${u.id}" ${t && (t[s] || []).includes(u.id) ? 'checked' : ''}> ${html(u.name)} <span class="small">${u.lv}</span></label>`;
+    const tr = TRACKS[s];
+    $('tUnits-' + s).innerHTML = !tr ? unitsOf(s).map(box).join('')     // 社会は地理／歴史のタブで切りかえ（チェックはどちらも残る）
+      : `<div class="tabs">${tr.map((x, i) => `<button type="button" class="${i ? '' : 'on'}" onclick="testTab(this,'${s}',${i})">${x}</button>`).join('')}</div>`
+        + tr.map((x, i) => `<div class="tgrp${i ? ' hide' : ''}">${unitsOf(s).filter(u => u.lv === x).map(box).join('')}</div>`).join('');
   }
   $('tDel').classList.toggle('hide', !t);
   drawPlan(); show('testmode');
+}
+function testTab(b, s, i) {
+  const box = $('tUnits-' + s);
+  box.querySelectorAll('.tabs button').forEach((x, k) => x.classList.toggle('on', k === i));
+  box.querySelectorAll('.tgrp').forEach((g, k) => g.classList.toggle('hide', k !== i));
 }
 function drawPlan() {
   const d = $('tDate').value, td = today();
