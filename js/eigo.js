@@ -156,5 +156,103 @@
       h: [`「${when}」なので、be動詞も{過去形|かこけい}にします。`, 'am・is → was ／ are → were', `${S2} ${be} ${C} ${when}.`] };
   } };
 
-  UNITS.push(E6, E7, E8, E9, E10);
+  /* ── want to・look＋形容詞・感嘆文（NEW HORIZON 1 の Unit 7・8） ── */
+  // [動詞, 目的語, 〜たい の前, 3単現, 過去形, ing形]
+  const WANT = [['visit', 'Kyoto', '京都を{訪|おとず}れ', 'visits', 'visited', 'visiting'], ['be', 'a teacher', '先生になり', 'is', 'was', 'being'], ['play', 'soccer', 'サッカーをし', 'plays', 'played', 'playing'],
+    ['eat', 'sushi', 'すしを{食|た}べ', 'eats', 'ate', 'eating'], ['go', 'to Hokkaido', '北海道に{行|い}き', 'goes', 'went', 'going'], ['study', 'English', '英語を{勉強|べんきょう}し', 'studies', 'studied', 'studying'],
+    ['see', 'pandas', 'パンダを{見|み}', 'sees', 'saw', 'seeing'], ['buy', 'a new bike', '新しい自転車を{買|か}い', 'buys', 'bought', 'buying']];
+  // [形容詞, 〜に見える, もとの意味]
+  const LOOK = [['tired', '{疲|つか}れているように見える', '{疲|つか}れている'], ['happy', '{幸|しあわ}せそうに見える', '{幸|しあわ}せだ'], ['sad', '{悲|かな}しそうに見える', '{悲|かな}しい'], ['delicious', 'おいしそうに見える', 'おいしい'],
+    ['busy', 'いそがしそうに見える', 'いそがしい'], ['sleepy', 'ねむそうに見える', 'ねむい'], ['cold', '{寒|さむ}そうに見える', '{寒|さむ}い']];
+  // [形容詞, 名詞, 名詞の日本語, 〜な（名詞の前・のでしょうの前）, 〜ですか の前, 〜ありません]
+  const WOW = [['beautiful', 'flower', '花', 'きれいな', 'きれい', 'きれいではありません'], ['cute', 'dog', '犬', 'かわいい', 'かわいい', 'かわいくありません'],
+    ['nice', 'bag', 'かばん', 'すてきな', 'すてき', 'すてきではありません'], ['big', 'house', '家', '大きい', '大きい', '大きくありません'],
+    ['interesting', 'book', '本', 'おもしろい', 'おもしろい', 'おもしろくありません'], ['tall', 'tree', '木', '高い', '高い', '高くありません']];
+  const E11 = { id: 'e11', s: 'en', lv: '中1', name: 'want to・look＋{形容詞|けいようし}・{感嘆文|かんたんぶん}', gen() {
+    const r = Math.random();
+    if (r < 0.4) {
+      const [v, o, ja, v3, vp, vg] = pick(WANT), S = pick(['I', 'We', 'She', 'Ken', 'They']), w = ['She', 'Ken'].includes(S) ? 'wants' : 'want', k = R(0, 3);
+      if (k === 0) {
+        return { t: `${S} ${w} to ${B} ${o}.（${ja}たい）`, a: v, c: [v3, vp, vg],
+          h: ['「〜したい」は want to ＋ 動詞。', 'to のあとの動詞は、いつも「もとの形」（s・ed・ing をつけない）。主語が she・Ken でも to のあとはもとの形。', `${S} ${w} to ${v} ${o}.`] };
+      }
+      if (k === 1) {
+        const ans = 'to';
+        return { t: `${S} ${w} ${B} ${v} ${o}.（${ja}たい）`, a: ans, c: ['for', 'at', 'is'],
+          h: ['「〜したい」は、want のあとに「to ＋ 動詞」を続けます。', 'want to ＋ 動詞のもとの形 ＝〜したい', `${S} ${w} to ${v} ${o}.`] };
+      }
+      if (k === 2) {
+        const ans = 'What', [v4, o4] = pick(WANT.filter(x => x[0] !== 'be'));
+        return { t: `${B} do you want to do this summer? — I want to ${v4} ${o4}.`, a: ans, c: ['Where', 'Who', 'When'],
+          h: ['答えは「〜したい」と、したいことを言っています。', '「何をしたいですか？」＝ What do you want to do?', `What do you want to do this summer?`] };
+      }
+      // [英文, しようとした, したかった, した, するのが好きだ]
+      const TRY = [['I tried to open the door.', 'ドアを開けようとした', 'ドアを開けたかった', 'ドアを開けた', 'ドアを開けるのが好きだ'],
+        ['I tried to read the English book.', 'その英語の本を読もうとした', 'その英語の本を読みたかった', 'その英語の本を読んだ', 'その英語の本を読むのが好きだ'],
+        ['Ken tried to catch the ball.', 'ケンはボールをとろうとした', 'ケンはボールをとりたかった', 'ケンはボールをとった', 'ケンはボールをとるのが好きだ'],
+        ['She tried to make a cake.', '彼女はケーキを作ろうとした', '彼女はケーキを作りたかった', '彼女はケーキを作った', '彼女はケーキを作るのが好きだ']];
+      const [en, a, ...cs] = pick(TRY);
+      return { t: `${en} の意味は？`, a, c: cs,
+        h: ['try to ＋ 動詞 は、want to とはちがう意味です。', 'want to 〜 ＝〜したい ／ try to 〜 ＝〜しようとする（tried は過去形で「〜しようとした」）', `「${a}」。`] };
+    }
+    if (r < 0.7) {
+      const [adj, ja, base] = pick(LOOK), S = adj === 'delicious' ? pick(['This cake', 'That pizza']) : pick(['You', 'Ken', 'She', 'Your dog']), lk = S === 'You' ? 'look' : 'looks', k = R(0, 2);
+      if (k === 0) return { t: `${S} ${lk} ${B}.（${ja}）`, a: adj, c: [`at ${adj}`, `like ${adj}`, `to ${adj}`],
+        h: ['「〜のように見える」は、look ＋ 形容詞。', 'look のあとに、そのまま形容詞を置きます（at・to はいらない）。', `${S} ${lk} ${adj}.`] };
+      if (k === 1) { const ans = lk; return { t: `${S} ${B} ${adj}.（${ja}）`, a: ans, c: S === 'You' ? ['looks', 'see', 'watch'] : ['look', 'sees', 'watches'],
+        h: ['「〜に見える」は look を使います（see・watch は「〜を見る」）。', `主語が ${S === 'You' ? 'you なので look' : '1人・1つなので looks'}。`, `${S} ${ans} ${adj}.`] }; }
+      const who = { You: 'あなたは', Ken: 'ケンは', She: '彼女は', 'Your dog': 'あなたの犬は', 'This cake': 'このケーキは', 'That pizza': 'あのピザは' }[S];
+      return { t: `${S} ${lk} ${adj}. の意味は？`, a: `${who}${ja}`, c: [`${who}${base}`, `${who}何かを見ている`, `${who}${ja.replace(/に見える$/, "には見えない")}`],
+        h: ['look のあとに形容詞が続いています。', 'look ＋ 形容詞 ＝〜のように見える（look at ＋ もの ＝〜を見る）', `「${ja}」。`] };
+    }
+    const [adj, noun, nj, na, st, neg] = pick(WOW), k = R(0, 2), art = /^[aeiou]/.test(adj) ? 'an' : 'a';
+    if (k === 0) return { t: `${B} ${adj}!（なんて${na}のでしょう！）`, a: 'How', c: ['What', 'Who', 'Which'],
+      h: ['おどろきや感動を表す文（感嘆文）です。', 'How ＋ 形容詞！ ／ What ＋ a(an) ＋ 形容詞 ＋ 名詞！', `How ${adj}!`] };
+    if (k === 1) return { t: `${B} ${art} ${adj} ${noun}!（なんて${na}${nj}でしょう！）`, a: 'What', c: ['How', 'Who', 'Which'],
+      h: ['形容詞のあとに名詞（' + noun + '）があります。', 'How ＋ 形容詞！ ／ What ＋ a(an) ＋ 形容詞 ＋ 名詞！', `What ${art} ${adj} ${noun}!`] };
+    return { t: `How ${adj}! の意味は？`, a: `なんて${na}のでしょう！`, c: [`どのくらい${st}ですか？`, `どうして${na}のですか？`, `${neg}。`],
+      h: ['文の終わりが「？」ではなく「！」です。', 'How ＋ 形容詞！ は「なんて〜なのでしょう！」という感嘆文。How 〜？ の疑問文とはちがいます。', `なんて${na}のでしょう！`] };
+  } };
+
+  /* ── 過去進行形・There is／are（NEW HORIZON 1 の Unit 10） ── */
+  const PING = [['watching', 'TV'], ['studying', 'math'], ['reading', 'a book'], ['playing', 'video games'], ['taking', 'a bath'], ['cooking', 'dinner'], ['running', 'in the park'], ['writing', 'a letter']];
+  const THEN = ['at eight last night', 'then', 'at that time', 'at seven yesterday'];
+  const PLACE = [['a cat', 'two cats', 'under the table', 'テーブルの下に'], ['a book', 'three books', 'on the desk', 'つくえの上に'], ['a park', 'two parks', 'near my house', '家の近くに'],
+    ['a dog', 'some dogs', 'in the garden', '庭に'], ['an apple', 'five apples', 'in the box', '箱の中に']];
+  const E12 = { id: 'e12', s: 'en', lv: '中1', name: '{過去進行形|かこしんこうけい}・There is／are', gen() {
+    const r = Math.random();
+    if (r < 0.5) {
+      const [g, o] = pick(PING), [S, be] = pick([['I', 'was'], ['Ken', 'was'], ['My mother', 'was'], ['We', 'were'], ['They', 'were'], ['You', 'were']]), when = pick(THEN), k = R(0, 4);
+      if (k === 0) return { t: `${S} ${B} ${g} ${o} ${when}.`, a: be, c: be === 'was' ? ['were', 'is', 'did'] : ['was', 'are', 'did'],
+        h: [`「${when}」は過去のある時。「〜していた」は過去進行形です。`, '過去進行形 ＝ was／were ＋ 動詞の ing 形（I・1人 → was ／ you・2人以上 → were）', `${S} ${be} ${g} ${o} ${when}.`] };
+      if (k === 1) { const b = g.replace(/ing$/, '').replace(/(nn)$/, 'n').replace(/^tak$/, 'take').replace(/^writ$/, 'write'), ans = g;
+        return { t: `${S} ${be} ${B} ${o} ${when}.（${b}）`, a: ans, c: opts(ans, [b, b + 's', b === 'take' ? 'took' : b === 'write' ? 'wrote' : b === 'read' ? 'reads' : b === 'run' ? 'ran' : b + 'ed'], q => b + 'x'.repeat(q)),
+          h: ['was・were のあとに続く動詞は ing 形。', '過去進行形 ＝ was／were ＋ 動詞の ing 形', `${S} ${be} ${ans} ${o} ${when}.`] }; }
+      if (k === 2) return { t: `${B} you ${g} ${o} ${when}? — Yes, I was.`, a: 'Were', c: ['Did', 'Was', 'Are'],
+        h: ['答えが「Yes, I was.」です。', '過去進行形の疑問文は、was／were を先頭に出します。you には were。', `Were you ${g} ${o} ${when}?`] };
+      if (k === 3) { const neg = be === 'was' ? "wasn't" : "weren't";
+        return { t: `${S} ${B} ${g} ${o} ${when}.（〜していなかった）`, a: neg, c: ["didn't", be === 'was' ? "weren't" : "wasn't", "isn't"],
+          h: ['過去進行形の「〜していなかった」は、was／were のあとに not。', "was not（wasn't）／ were not（weren't）。didn't は使いません。", `${S} ${neg} ${g} ${o} ${when}.`] }; }
+      const now = Math.random() < 0.5, ans = now ? 'is' : 'was';
+      return { t: `Ken ${B} ${g} ${o} ${now ? 'now' : pick(THEN)}.`, a: ans, c: now ? ['was', 'were', 'does'] : ['is', 'are', 'did'],
+        h: ['文の終わりの「時」を表すことばを見よう。', 'now（今）→ 現在進行形 is／am／are ＋ ing ／ then・at that time・〜 yesterday（そのとき）→ 過去進行形 was／were ＋ ing', `Ken ${ans} ${g} ${o} …`] };
+    }
+    const [one, many, at, ja] = pick(PLACE), k = R(0, 4);
+    if (k === 0) { const pl = Math.random() < 0.5, ans = pl ? 'are' : 'is';
+      return { t: `There ${B} ${pl ? many : one} ${at}.`, a: ans, c: pl ? ['is', 'am', 'have'] : ['are', 'am', 'have'],
+        h: ['「〜がある・いる」は There is／are 〜。', 'あとに続くものが1つ（a・an）→ is ／ 2つ以上 → are', `There ${ans} ${pl ? many : one} ${at}.`] }; }
+    if (k === 1) { const pl = Math.random() < 0.5, ans = pl ? 'were' : 'was';
+      return { t: `There ${B} ${pl ? many : one} ${at} ten years ago.`, a: ans, c: pl ? ['was', 'are', 'had'] : ['were', 'is', 'had'],
+        h: ['「ten years ago（10年前）」なので過去の文。', 'There was（1つ）／ There were（2つ以上）＝〜があった', `There ${ans} ${pl ? many : one} ${at} ten years ago.`] }; }
+    if (k === 2) return { t: `${B} there ${one} ${at}? — Yes, there is.`, a: 'Is', c: ['Are', 'Do', 'Does'],
+      h: ['答えが「Yes, there is.」です。', 'There is 〜. の疑問文は、Is there 〜? （there の前に is を出す）', `Is there ${one} ${at}?`] };
+    if (k === 3) return { t: `Are there any ${many.split(' ')[1]} ${at}? — No, there ${B}.`, a: "aren't", c: ["isn't", "don't", "doesn't"],
+      h: ['Are there 〜? には、there are／there aren\'t で答えます。', 'Yes, there are. ／ No, there aren\'t.', `No, there aren't.`] };
+    const JA = { 'two cats': ['ねこが2ひき', 'ねこ', 'いる', 'いた'], 'three books': ['本が3さつ', '本', 'ある', 'あった'], 'two parks': ['公園が2つ', '公園', 'ある', 'あった'],
+      'some dogs': ['犬が何びきか', '犬', 'いる', 'いた'], 'five apples': ['りんごが5こ', 'りんご', 'ある', 'あった'] }[many];
+    return { t: `There are ${many} ${at}. の意味は？`, a: `${ja}${JA[0]}${JA[2]}`, c: [`${ja}${JA[0]}${JA[3]}`, `${ja}${JA[1]}は${JA[2] === 'いる' ? 'いない' : 'ない'}`, `${ja}${JA[1]}を持っている`],
+      h: ['There are 〜 ＋ 場所 の文です。', 'There is／are 〜 ＝〜がある・いる（are は今のこと。were なら「〜があった」）。場所は文の最後に置きます。', `「${ja}${JA[0]}${JA[2]}」。`] };
+  } };
+
+  UNITS.push(E6, E7, E8, E9, E10, E11, E12);
 })();
