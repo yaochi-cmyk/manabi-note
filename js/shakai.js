@@ -412,15 +412,25 @@
     const [w, era] = pick(items);
     return mc(`「${w}」のは、何時代？`, era, ERAS, ['縄文 → 弥生 → 古墳 → 飛鳥 → 奈良 → 平安 の順です。', `「${w}」のは${era}のできごとです。`, `${era}。`]);
   };
+  // ヒントは年号を覚えていなくても使えるように：時代・世紀・時代の中の流れ・語呂合わせ
+  const ERA_SPAN = { 弥生時代: '弥生時代は、紀元前4世紀ごろ〜3世紀ごろ（西暦では1年〜200年代）', 飛鳥時代: '飛鳥時代は、6世紀の終わり〜710年（だいたい600年代）', 奈良時代: '奈良時代は、710年〜794年（700年代）', 平安時代: '平安時代は、794年〜12世紀の終わり（800年代〜1100年代）' };
+  const GORO = { 645: '「蒸し米（645）炊いて大化の改新」', 710: '「なんと（710）大きな平城京」', 794: '「鳴くよ（794）ウグイス平安京」', 894: '「白紙（894）にもどそう遣唐使」' };
+  const cent = y => `${Math.floor((y - 1) / 100) + 1}世紀${y % 100 === 0 || y % 100 > 50 ? '後半' : '前半'}`;
+  const flow = (era, mark) => EVENTS.filter(e => e[2] === era).map(e => mark && mark.includes(e[1]) ? `【${e[1]}】` : e[1]).join(' → ');
   const yearQ = evs => {
     const [y, w, era] = pick(evs), ds = mix(EVENTS.filter(e => e[0] !== y).sort((a, b) => Math.abs(a[0] - y) - Math.abs(b[0] - y)).slice(0, 6)).slice(0, 3).map(e => `${e[0]}年`);
-    return mc(`「${w}」のは、何年？`, `${y}年`, ds, ['年表で、前後のできごとといっしょに覚えよう。', `「${w}」のは ${y}年（${era}）。`, `${y}年。`]);
+    return mc(`「${w}」のは、何年？`, `${y}年`, ds, [`${era}（${cent(y)}）のできごとです。${ERA_SPAN[era]}。${GORO[y] ? `語呂合わせ：${GORO[y]}` : ''}`,
+      `${era}の流れ：${flow(era, [w])}。【 】は、すぐ前のできごとより後、すぐ後のできごとより前の年です。`, `「${w}」のは ${y}年（${era}）。${GORO[y] || ''}`]);
   };
   const orderQ = evs => {
     const three = mix(evs).slice(0, 3).sort((a, b) => a[0] - b[0]), lab = p => p.map(e => e[1]).join(' → ');
     const perms = [[0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]].map(p => lab(p.map(i => three[i])));
+    const eras = [...new Set(three.map(e => e[2]))], same = eras.filter(r => three.filter(e => e[2] === r).length > 1);
+    const h2 = same.length ? same.map(r => `${r}の流れ：${flow(r, three.map(e => e[1]))}`).join('／') + '。【 】のものを、この順に。'
+      : '時代がちがうので、時代の古い順に並べれば答えになります。';
     return mc('次のできごとを、古い順に正しく並べたものは？', lab(three), perms,
-      ['それぞれ何年のできごとか思い出そう。', three.map(e => `${e[0]}年 ${e[1]}`).join('／'), `${lab(three)}。`]);
+      [`まず時代で考えよう。${mix(three.slice()).map(e => `「${e[1]}」＝${e[2]}`).join('、')}。時代の順：縄文 → 弥生 → 古墳 → 飛鳥 → 奈良 → 平安。`, h2,
+       `${lab(three)}（${three.map(e => `${e[0]}年`).join('・')}）。`]);
   };
   const H3 = [
     ['縄文時代の人々が住んでいた、地面をほり下げて柱を立て、屋根をかけた住居は？', '竪穴住居', ['高床倉庫', '寝殿造', 'ゲル'], ['縄文時代から使われた住居です。', '地面をほり下げてつくった住居を竪穴住居といいます。', '竪穴住居。']],
