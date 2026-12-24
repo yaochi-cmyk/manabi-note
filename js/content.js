@@ -416,6 +416,14 @@ const E3 = { id: 'e3', s: 'en', lv: '中1', name: 'よく出る{単語|たんご
 const BE_S = [['I', 'am'], ['You', 'are'], ['He', 'is'], ['She', 'is'], ['Tom', 'is'], ['My mother', 'is'], ['We', 'are'], ['They', 'are'], ['Ken and I', 'are']];
 const BE_C = ['happy', 'busy', 'tired', 'hungry', 'from Ehime', 'in the library'];
 const BE_Q = [['you', 'Are'], ['he', 'Is'], ['she', 'Is'], ['Tom', 'Is'], ['they', 'Are']];
+// 主語ごとの具体的なヒント（My mother → She と同じ、など。答えの be動詞そのものは書かない）
+const SUBJ_AS = { tom: ['男の人1人', 'he（彼）'], ken: ['男の人1人', 'he（彼）'], 'my mother': ['女の人1人', 'she（彼女）'], 'my sister': ['女の人1人', 'she（彼女）'], 'your sister': ['女の人1人', 'she（彼女）'],
+  'my father': ['男の人1人', 'he（彼）'], 'your father': ['男の人1人', 'he（彼）'], 'ken and i': ['「ケンと私」で2人', 'we（私たち）'],
+  'my friends': ['友達が2人以上', 'they（彼ら）'], 'your parents': ['両親で2人', 'they（彼ら）'] };
+const SUBJ_IS = { i: '「私」。自分のこと', you: '「あなた」。2人以上のときと同じ形を使う', he: '「彼」。自分でも相手でもない1人', she: '「彼女」。自分でも相手でもない1人',
+  we: '「私たち」。自分を入れて2人以上', they: '「彼ら」。2人以上', this: '「これ」。1つのもの', it: '「それ」。1つのもの' };
+const subjHint = S => { const k = S.toLowerCase(), a = SUBJ_AS[k];
+  return a ? `「${S}」は${a[0]}。${a[1]}と同じと考えよう。` : `「${S}」は${SUBJ_IS[k]}。`; };
 const BE_RULE = 'I → am ／ you と、2人以上・2つ以上 → are ／ それ以外の1人・1つ → is';
 
 const E4 = { id: 'e4', s: 'en', lv: '中1', name: 'be{動詞|どうし}（am・is・are）', gen() {
@@ -423,16 +431,16 @@ const E4 = { id: 'e4', s: 'en', lv: '中1', name: 'be{動詞|どうし}（am・i
   if (r < 0.2) {
     const [S, ans] = pick([['This', 'is'], ['It', 'is']]), C = pick(['my bag', 'new', 'big']);
     return { t: `${S} ${BLANK} ${C}.`, a: ans, c: ['am', 'are', 'be'],
-      h: ['{主語|しゅご}（〜は）を見て、be{動詞|どうし}を決めます。', BE_RULE, `{主語|しゅご}は「${S}」（1つ）なので is。${S} is ${C}.`] };
+      h: [subjHint(S), BE_RULE, `{主語|しゅご}は「${S}」（1つ）なので is。${S} is ${C}.`] };
   }
   if (r < 0.4) {
     const [S, ans] = pick(BE_Q), C = pick(BE_C);
     return { t: `${BLANK} ${S} ${C}?`, a: ans, c: ['Am', 'Is', 'Are', 'Do'].filter(x => x !== ans),
-      h: ['{疑問文|ぎもんぶん}（〜ですか？）は、be{動詞|どうし}を文の先頭に出します。', BE_RULE, `{主語|しゅご}は「${S}」なので「${ans}」。${ans} ${S} ${C}?`] };
+      h: [subjHint(S), '{疑問文|ぎもんぶん}は be{動詞|どうし}を文の先頭に出します。' + BE_RULE, `{主語|しゅご}は「${S}」なので「${ans}」。${ans} ${S} ${C}?`] };
   }
   const [S, ans] = pick(BE_S), C = pick(BE_C);
   return { t: `${S} ${BLANK} ${C}.`, a: ans, c: ['am', 'is', 'are', 'be'].filter(x => x !== ans),
-    h: ['{主語|しゅご}（〜は）を見て、be{動詞|どうし}を決めます。', BE_RULE, `{主語|しゅご}は「${S}」なので「${ans}」。${S} ${ans} ${C}.`] };
+    h: [subjHint(S), BE_RULE, `{主語|しゅご}は「${S}」なので「${ans}」。${S} ${ans} ${C}.`] };
 } };
 
 const V = [['play', 'plays', 'tennis every day'], ['like', 'likes', 'music'], ['have', 'has', 'a dog'], ['study', 'studies', 'English every day'],
@@ -445,13 +453,13 @@ const E5 = { id: 'e5', s: 'en', lv: '中1', name: '{一般|いっぱん}{動詞|
   if (Math.random() < 0.65) {
     const ans = three ? sf : base;
     return { t: `${S} ${BLANK} ${tail}.`, a: ans, c: [three ? base : sf, `is ${base}`, `am ${base}`],
-      h: ['{主語|しゅご}が「I・you・2人以上」か、「それ以外の1人」かを見ます。',
+      h: [subjHint(S),
         'それ以外の1人（he・she・Ken など）のときは、{動詞|どうし}に s／es をつけます（have は has）。',
         `{主語|しゅご}は「${S}」→「${ans}」。${S} ${ans} ${tail}.`] };
   }
   const ans = three ? "doesn't" : "don't", obj = tail.replace(' every day', '');
   return { t: `${S} ${BLANK} ${base} ${obj}.`, a: ans, c: ["don't", "doesn't", "isn't", "aren't"].filter(x => x !== ans),
-    h: ['「〜しません」は、{動詞|どうし}の前に don\'t か doesn\'t を入れます。',
+    h: [subjHint(S),
       'I・you・2人以上 → don\'t ／ それ以外の1人 → doesn\'t（あとの動詞は s をつけない形）',
       `{主語|しゅご}は「${S}」→「${ans}」。${S} ${ans} ${base} ${obj}.`] };
 } };

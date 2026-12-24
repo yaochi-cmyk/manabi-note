@@ -46,7 +46,7 @@
     if (Math.random() < 0.5) {
       const ans = three ? 'Does' : 'Do';
       return { t: `${B} ${S} ${base} ${tail}?`, a: ans, c: ['Do', 'Does', 'Is', 'Are'].filter(x => x !== ans),
-        h: ['一般動詞の{疑問文|ぎもんぶん}は、Do か Does を文の先頭に出します。', 'he・she・Ken など「それ以外の1人」→ Does ／ you・2人以上 → Do', `{主語|しゅご}は「${S}」→ ${ans}。${ans} ${S} ${base} ${tail}?`] };
+        h: [subjHint(S), '一般動詞の{疑問文|ぎもんぶん}は、Do か Does を文の先頭に。he・she・Ken など「それ以外の1人」→ Does ／ you・2人以上 → Do', `{主語|しゅご}は「${S}」→ ${ans}。${ans} ${S} ${base} ${tail}?`] };
     }
     const sub = three ? (S === 'your sister' || S === 'she' ? 'she' : 'he') : (S === 'you' ? 'I' : 'they'), ans = three ? 'does' : 'do';
     return { t: `${cap(three ? 'Does' : 'Do')} ${S} ${base} ${tail}? — Yes, ${sub} ${B}.`, a: ans, c: ['do', 'does', 'is', 'are', 'am'].filter(x => x !== ans).slice(0, 3),
@@ -116,15 +116,15 @@
         h: ['「今〜している」は、be動詞 ＋ 動詞の ing 形。', `ing のつけ方：${ingRule(b, g)}`, `${b} → ${g}。${S} ${be} ${g} ${o} now.`] };
     }
     if (r < 0.65) return { t: `${S} ${B} ${g} ${o} now.`, a: be, c: ['am', 'is', 'are', 'do', 'does'].filter(x => x !== be).slice(0, 3),
-      h: ['ing 形の前には be動詞（am・is・are）が必要です。', 'I → am ／ you・2人以上 → are ／ それ以外の1人 → is', `${S} ${be} ${g} ${o} now.`] };
+      h: [subjHint(S), 'ing 形の前には be動詞が必要です。I → am ／ you・2人以上 → are ／ それ以外の1人 → is', `${S} ${be} ${g} ${o} now.`] };
     if (r < 0.85) {
       const qs = { I: 'you', He: 'he', She: 'she', Ken: 'Ken', We: 'you', They: 'they', You: 'you', 'My father': 'your father' }[S], qb = { you: 'Are', they: 'Are' }[qs] || 'Is';
       return { t: `${B} ${qs} ${g} ${o} now?`, a: qb, c: ['Do', 'Does', qb === 'Is' ? 'Are' : 'Is'],
-        h: ['進行形の{疑問文|ぎもんぶん}は、be動詞を文の先頭に出します（Do は使わない）。', 'you・2人以上 → Are ／ それ以外の1人 → Is', `${qb} ${qs} ${g} ${o} now?`] };
+        h: [subjHint(qs), '進行形の{疑問文|ぎもんぶん}は、be動詞を文の先頭に（Do は使わない）。you・2人以上 → Are ／ それ以外の1人 → Is', `${qb} ${qs} ${g} ${o} now?`] };
     }
     const neg = { am: "am not", is: "isn't", are: "aren't" }[be];
     return { t: `${S} ${B} ${g} ${o} now.（今は〜していません）`, a: neg, c: ["don't", "doesn't", ...["am not", "isn't", "aren't"].filter(x => x !== neg)].slice(0, 3),
-      h: ['進行形の「〜していない」は、be動詞のあとに not。', "am not ／ is not（isn't） ／ are not（aren't）", `${S} ${neg} ${g} ${o} now.`] };
+      h: [subjHint(S), "進行形の「〜していない」は、be動詞のあとに not。am not ／ is not（isn't） ／ are not（aren't）", `${S} ${neg} ${g} ${o} now.`] };
   } };
 
   /* ── 過去形 ── */
@@ -153,7 +153,7 @@
     const [S2, be] = pick([['I', 'was'], ['He', 'was'], ['My mother', 'was'], ['We', 'were'], ['They', 'were'], ['You', 'were']]);
     const C = pick(['busy', 'at home', 'tired', 'in Tokyo', 'happy']);
     return { t: `${S2} ${B} ${C} ${when}.`, a: be, c: be === 'was' ? ['were', 'am', 'is'] : ['was', 'are', 'is'],
-      h: [`「${when}」なので、be動詞も{過去形|かこけい}にします。`, 'am・is → was ／ are → were', `${S2} ${be} ${C} ${when}.`] };
+      h: [subjHint(S2), `「${when}」なので、be動詞も{過去形|かこけい}に。am・is → was ／ are → were`, `${S2} ${be} ${C} ${when}.`] };
   } };
 
   /* ── want to・look＋形容詞・感嘆文（NEW HORIZON 1 の Unit 7・8） ── */
@@ -224,7 +224,7 @@
     if (r < 0.5) {
       const [g, o] = pick(PING), [S, be] = pick([['I', 'was'], ['Ken', 'was'], ['My mother', 'was'], ['We', 'were'], ['They', 'were'], ['You', 'were']]), when = pick(THEN), k = R(0, 4);
       if (k === 0) return { t: `${S} ${B} ${g} ${o} ${when}.`, a: be, c: be === 'was' ? ['were', 'is', 'did'] : ['was', 'are', 'did'],
-        h: [`「${when}」は過去のある時。「〜していた」は過去進行形です。`, '過去進行形 ＝ was／were ＋ 動詞の ing 形（I・1人 → was ／ you・2人以上 → were）', `${S} ${be} ${g} ${o} ${when}.`] };
+        h: [`「${when}」は過去のある時。${subjHint(S)}`, '過去進行形 ＝ was／were ＋ 動詞の ing 形（I・1人 → was ／ you・2人以上 → were）', `${S} ${be} ${g} ${o} ${when}.`] };
       if (k === 1) { const b = g.replace(/ing$/, '').replace(/(nn)$/, 'n').replace(/^tak$/, 'take').replace(/^writ$/, 'write'), ans = g;
         return { t: `${S} ${be} ${B} ${o} ${when}.（${b}）`, a: ans, c: opts(ans, [b, b + 's', b === 'take' ? 'took' : b === 'write' ? 'wrote' : b === 'read' ? 'reads' : b === 'run' ? 'ran' : b + 'ed'], q => b + 'x'.repeat(q)),
           h: ['was・were のあとに続く動詞は ing 形。', '過去進行形 ＝ was／were ＋ 動詞の ing 形', `${S} ${be} ${ans} ${o} ${when}.`] }; }
@@ -232,7 +232,7 @@
         h: ['答えが「Yes, I was.」です。', '過去進行形の疑問文は、was／were を先頭に出します。you には were。', `Were you ${g} ${o} ${when}?`] };
       if (k === 3) { const neg = be === 'was' ? "wasn't" : "weren't";
         return { t: `${S} ${B} ${g} ${o} ${when}.（〜していなかった）`, a: neg, c: ["didn't", be === 'was' ? "weren't" : "wasn't", "isn't"],
-          h: ['過去進行形の「〜していなかった」は、was／were のあとに not。', "was not（wasn't）／ were not（weren't）。didn't は使いません。", `${S} ${neg} ${g} ${o} ${when}.`] }; }
+          h: [subjHint(S), "「〜していなかった」は、was／were のあとに not。was not（wasn't）／ were not（weren't）。didn't は使いません。", `${S} ${neg} ${g} ${o} ${when}.`] }; }
       const now = Math.random() < 0.5, ans = now ? 'is' : 'was';
       return { t: `Ken ${B} ${g} ${o} ${now ? 'now' : pick(THEN)}.`, a: ans, c: now ? ['was', 'were', 'does'] : ['is', 'are', 'did'],
         h: ['文の終わりの「時」を表すことばを見よう。', 'now（今）→ 現在進行形 is／am／are ＋ ing ／ then・at that time・〜 yesterday（そのとき）→ 過去進行形 was／were ＋ ing', `Ken ${ans} ${g} ${o} …`] };
