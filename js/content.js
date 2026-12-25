@@ -11,6 +11,7 @@ const fr = (a, b) => `⟦${a}/${b}⟧`;
 const dan = (a, m) => Array.from({ length: m }, (_, k) => a * (k + 1)).join('、');
 const dec = t => (t % 10 === 0 ? String(t / 10) : Math.floor(t / 10) + '.' + (t % 10));
 const numFb = v => k => n(v + (k % 2 ? k : -k));
+const RB_FN = {};                                       // 教科ごとのふりがなの関数（shakai・kokugo・rika が入れる）
 const BLANK = '（　）';
 const mix = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 

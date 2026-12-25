@@ -23,6 +23,7 @@
     方言: 'ほうげん', 共通語: 'きょうつうご', 同音異義語: 'どうおんいぎご', 外来語: 'がいらいご', 和語: 'わご', 漢語: 'かんご' };
   const YRE = new RegExp(Object.keys(YOMI).sort((a, b) => b.length - a.length).join('|'), 'g');
   const rb = s => s.replace(YRE, w => `{${w}|${YOMI[w]}}`);
+  RB_FN.ko = rb;                                          // hint_chu.js のヒントにも同じふりがなをつける
   const mc = (t, a, ds, h) => ({ t: rb(t), a: rb(a), c: mix([...new Set(ds)].filter(d => d !== a)).slice(0, 3).map(rb), h: h.map(rb) });
   const S = '／';
 

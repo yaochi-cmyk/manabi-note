@@ -66,6 +66,7 @@
     狂言: 'きょうげん', 歌舞伎: 'かぶき', 人形浄瑠璃: 'にんぎょうじょうるり', 連歌: 'れんが', 御伽草子: 'おとぎぞうし', 一寸法師: 'いっすんぼうし', 浦島太郎: 'うらしまたろう', 喜劇: 'きげき', 棟梁: 'とうりょう' };
   const YRE = new RegExp(Object.keys(YOMI).sort((a, b) => b.length - a.length).join('|'), 'g');
   const rb = s => s.replace(YRE, w => `{${w}|${YOMI[w]}}`);
+  RB_FN.sh = rb;                                          // hint_chu.js のヒントにも同じふりがなをつける
   const mc = (t, a, ds, h) => ({ t: rb(t), a: rb(a), c: mix([...new Set(ds)].filter(d => d !== a)).slice(0, 3).map(rb), h: h.map(rb) });
 
   /* ════════ 1 世界の姿 ════════ */
